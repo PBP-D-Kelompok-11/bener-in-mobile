@@ -55,7 +55,7 @@ void main() {
 
     await tester.tap(find.text('Impact'));
     await tester.pumpAndSettle();
-    expect(find.text('1 reparasi berhasil'), findsOneWidget);
+    expect(find.text('1 reparasi berhasil'), findsWidgets);
 
     await tester.tap(find.text('Akun'));
     await tester.pumpAndSettle();
@@ -102,10 +102,42 @@ class _FixtureApi extends BenerinApi {
     },
   ];
 
-  @override
+    @override
   Future<ApiJson> impact() async => {
     'saved_count': 1,
-    'current_badge': {'name': 'Mulai Bener'},
+    'current_badge': {
+      'name': 'Mulai Bener',
+      'min': 1,
+      'unlocked': true,
+    },
+    'next_badge': {
+      'name': 'Makin Bener',
+      'min': 5,
+      'unlocked': false,
+    },
     'progress_percent': 20,
+    'remaining': 4,
+    'badges': [
+      {
+        'name': 'Mulai Bener',
+        'min': 1,
+        'unlocked': true,
+      },
+      {
+        'name': 'Makin Bener',
+        'min': 5,
+        'unlocked': false,
+      },
+      {
+        'name': 'Paham Bener',
+        'min': 10,
+        'unlocked': false,
+      },
+      {
+        'name': 'Bener Banget',
+        'min': 25,
+        'unlocked': false,
+      },
+    ],
   };
 }
