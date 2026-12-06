@@ -99,6 +99,63 @@ class BenerinApi {
 
   Future<ApiJson> impact() => _request('impact/');
 
+    Future<List<ApiJson>> reviews() async {
+    return _results(await _request('reviews/'));
+  }
+
+  Future<ApiJson> reviewDetail(int id) {
+    return _request('reviews/$id/');
+  }
+
+  Future<List<ApiJson>> pendingReviews() async {
+    return _results(await _request('reviews/pending/'));
+  }
+
+  Future<ApiJson> createReview(
+    int repairId,
+    int rating,
+    String comment,
+  ) async {
+    return _request(
+      'reviews/',
+      method: 'POST',
+      body: {
+        'repair_request': repairId,
+        'rating': rating,
+        'comment': comment,
+      },
+      csrfToken: _csrfToken,
+    );
+  }
+
+  Future<ApiJson> updateReview(
+    int reviewId,
+    int rating,
+    String comment,
+  ) async {
+    return _request(
+      'reviews/$reviewId/',
+      method: 'PATCH',
+      body: {
+        'rating': rating,
+        'comment': comment,
+      },
+      csrfToken: _csrfToken,
+    );
+  }
+
+  Future<void> deleteReview(int reviewId) async {
+    await _request(
+      'reviews/$reviewId/',
+      method: 'DELETE',
+      csrfToken: _csrfToken,
+    );
+  }
+
+  Future<ApiJson> mitraReviews(int mitraId) {
+    return _request('mitra/$mitraId/reviews/');
+  }
+
   void close() => _client.close(force: true);
 
   void _beginSessionChange() {
@@ -110,6 +167,7 @@ class BenerinApi {
 
   Future<ApiJson> _request(
     String path, {
+    String? method,
     ApiJson? body,
     Map<String, String>? query,
     String? csrfToken,
@@ -123,18 +181,23 @@ class BenerinApi {
         .replace(queryParameters: query);
 
     try {
-      final request = await _client.openUrl(body == null ? 'GET' : 'POST', uri);
+      final request = await _client.openUrl(
+        method ?? (body == null ? 'GET' : 'POST'),
+        uri,
+      );
       request.followRedirects = false;
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       request.cookies.addAll(_cookies.values);
+
+      if (csrfToken != null) {
+        request.headers.set('X-CSRFToken', csrfToken);
+        request.headers.set('Referer', uri.toString());
+      }
 
       if (body != null) {
         final payload = utf8.encode(jsonEncode(body));
         request.headers.contentType = ContentType.json;
         request.contentLength = payload.length;
-        if (csrfToken != null) {
-          request.headers.set('X-CSRFToken', csrfToken);
-        }
         request.add(payload);
       }
 
@@ -151,7 +214,7 @@ class BenerinApi {
       }
 
       if (response.statusCode == 204) return const {};
-      if (response.statusCode != 200) {
+      if (response.statusCode != 200 && response.statusCode != 201) {
         throw ApiException(
           'API mengembalikan HTTP ${response.statusCode}.',
           statusCode: response.statusCode,
