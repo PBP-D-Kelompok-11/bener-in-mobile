@@ -11,9 +11,23 @@ class ApiPanel<T> extends StatefulWidget {
     required this.builder,
     this.isEmpty,
     this.emptyMessage = 'Belum ada data.',
-  });
+  }) : assert(load != null),
+       future = null,
+       onRetry = null;
 
-  final Future<T> Function() load;
+  const ApiPanel.fromFuture({
+    super.key,
+    required this.future,
+    required this.onRetry,
+    required this.builder,
+    this.isEmpty,
+    this.emptyMessage = 'Belum ada data.',
+  }) : assert(future != null && onRetry != null),
+       load = null;
+
+  final Future<T> Function()? load;
+  final Future<T>? future;
+  final VoidCallback? onRetry;
   final Widget Function(T) builder;
   final bool Function(T)? isEmpty;
   final String emptyMessage;
@@ -23,12 +37,12 @@ class ApiPanel<T> extends StatefulWidget {
 }
 
 class _ApiPanelState<T> extends State<ApiPanel<T>> {
-  late Future<T> _result = widget.load();
+  late Future<T> _result = widget.load!();
 
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<T>(
-      future: _result,
+      future: widget.future ?? _result,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return Semantics(
@@ -58,12 +72,14 @@ class _ApiPanelState<T> extends State<ApiPanel<T>> {
                 : 'Data dari backend belum bisa dimuat.',
             isError: true,
             action: OutlinedButton.icon(
-              onPressed: () {
-                final result = widget.load();
-                setState(() {
-                  _result = result;
-                });
-              },
+              onPressed:
+                  widget.onRetry ??
+                  () {
+                    final result = widget.load!();
+                    setState(() {
+                      _result = result;
+                    });
+                  },
               icon: const Icon(Icons.refresh),
               label: const Text('Coba lagi'),
             ),

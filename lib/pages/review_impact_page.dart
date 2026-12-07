@@ -20,13 +20,13 @@ class ReviewImpactPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final canView = account?.role == 'customer';
-
     return ModulePage(
-      title: 'Review & Impact Tracker',
+      title: 'Dampak reparasimu',
       description: canView
-          ? 'Lihat dampak positif dari barang yang kamu reparasi.'
-          : 'Masuk sebagai Customer lewat tab Akun untuk melihat impact.',
+          ? null
+          : 'Masuk sebagai Customer untuk melihat dampak reparasimu.',
       children: [
         if (canView)
           ApiPanel<Impact>(
@@ -35,23 +35,34 @@ class ReviewImpactPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _impactCard(context, impact),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppSpacing.section),
                 _progressCard(context, impact),
                 const SizedBox(height: AppSpacing.section),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    'Badge Pencapaian',
-                    style: Theme.of(context).textTheme.titleLarge,
+                if (impact.badges.isNotEmpty) ...[
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Badge pencapaian',
+                      style: theme.textTheme.titleLarge,
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Column(
-                  spacing: AppSpacing.sm,
-                  children: [
-                    for (final badge in impact.badges) _badgeCard(badge),
-                  ],
-                ),
+                  const SizedBox(height: AppSpacing.md),
+                  Card(
+                    child: Column(
+                      children: [
+                        for (final (index, badge) in impact.badges.indexed) ...[
+                          if (index > 0)
+                            const Divider(
+                              height: 1,
+                              indent: AppSpacing.lg,
+                              endIndent: AppSpacing.lg,
+                            ),
+                          _badgeTile(badge),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -62,30 +73,26 @@ class ReviewImpactPage extends StatelessWidget {
   Widget _impactCard(BuildContext context, Impact impact) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-
     return Card(
-      color: colors.primary,
+      color: colors.primaryContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.section),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           spacing: AppSpacing.md,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              Icons.eco_outlined,
-              size: AppSpacing.xl,
-              color: colors.onPrimary,
+            Image.asset(
+              'assets/brand/leaf.png',
+              width: AppSpacing.xl,
+              height: AppSpacing.xl,
+              excludeFromSemantics: true,
             ),
-            Text(
-              '${impact.savedCount} reparasi berhasil',
-              style: theme.textTheme.displaySmall?.copyWith(
-                color: colors.onPrimary,
-              ),
-            ),
-            Text(
-              'Terima kasih sudah memilih reparasi!',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: colors.onPrimary,
+            Expanded(
+              child: Text(
+                '${impact.savedCount} reparasi berhasil',
+                style: theme.textTheme.displaySmall?.copyWith(
+                  color: colors.onPrimaryContainer,
+                ),
               ),
             ),
           ],
@@ -95,37 +102,26 @@ class ReviewImpactPage extends StatelessWidget {
   }
 
   Widget _progressCard(BuildContext context, Impact impact) {
-    final theme = Theme.of(context);
-
+    final text = Theme.of(context).textTheme;
+    final current = impact.currentBadge;
+    final next = impact.nextBadge;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.page),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Badge Saat Ini', style: theme.textTheme.labelLarge),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: [
-                Icon(
-                  Icons.emoji_events_outlined,
-                  size: AppSpacing.xl,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Text(
-                    impact.currentBadge?.name ?? 'Belum ada badge',
-                    style: theme.textTheme.titleLarge,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.page),
+            Text('Progres badge', style: text.titleLarge),
+            const SizedBox(height: AppSpacing.md),
             Text(
-              impact.nextBadge != null
-                  ? 'Menuju ${impact.nextBadge!.name}'
-                  : 'Semua badge tercapai!',
+              current == null
+                  ? 'Belum ada badge'
+                  : 'Badge saat ini: ${current.name}',
+              style: text.bodyMedium,
+            ),
+            Text(
+              next == null ? 'Semua badge tercapai!' : 'Menuju ${next.name}',
+              style: text.labelLarge,
             ),
             const SizedBox(height: AppSpacing.md),
             LinearProgressIndicator(
@@ -135,15 +131,9 @@ class ReviewImpactPage extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              '${impact.progressPercent}%',
-              style: theme.textTheme.labelLarge,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
               impact.remaining > 0
-                  ? '${impact.remaining} reparasi lagi '
-                        'untuk mencapai badge berikutnya.'
-                  : 'Selamat! Semua badge berhasil diraih.',
+                  ? '${impact.progressPercent}% · ${impact.remaining} reparasi lagi'
+                  : '${impact.progressPercent}% · Semua badge diraih',
             ),
           ],
         ),
@@ -151,8 +141,8 @@ class ReviewImpactPage extends StatelessWidget {
     );
   }
 
-  Widget _badgeCard(ImpactBadge badge) {
-    final badgeIcon = switch (badge.min) {
+  Widget _badgeTile(ImpactBadge badge) {
+    final icon = switch (badge.min) {
       1 => Icons.thumb_up_outlined,
       5 => Icons.recycling,
       10 => Icons.battery_full,
@@ -160,25 +150,19 @@ class ReviewImpactPage extends StatelessWidget {
       _ => Icons.emoji_events_outlined,
     };
     final foreground = badge.unlocked ? AppColors.success : AppColors.muted;
-
-    return Card(
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: badge.unlocked
-              ? AppColors.successSurface
-              : AppColors.mossMist,
-          child: Icon(
-            badge.unlocked ? badgeIcon : Icons.lock_outline,
-            color: foreground,
-          ),
-        ),
-        title: Text(badge.name),
-        subtitle: Text('${badge.min} reparasi berhasil'),
-        trailing: Icon(
-          badge.unlocked ? Icons.check_circle_outline : Icons.lock_outline,
-          color: foreground,
-          semanticLabel: badge.unlocked ? 'Tercapai' : 'Terkunci',
-        ),
+    return ListTile(
+      leading: CircleAvatar(
+        backgroundColor: badge.unlocked
+            ? AppColors.successSurface
+            : AppColors.mossMist,
+        child: Icon(icon, color: foreground),
+      ),
+      title: Text(badge.name),
+      subtitle: Text('${badge.min} reparasi berhasil'),
+      trailing: Icon(
+        badge.unlocked ? Icons.check_circle_outline : Icons.lock_outline,
+        color: foreground,
+        semanticLabel: badge.unlocked ? 'Tercapai' : 'Terkunci',
       ),
     );
   }

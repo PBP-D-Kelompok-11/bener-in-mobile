@@ -66,12 +66,14 @@ class _AccountPageState extends State<AccountPage> {
   @override
   Widget build(BuildContext context) {
     final account = widget.account;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
     return ModulePage(
-      title: 'Autentikasi & Profil',
+      title: account == null ? 'Masuk ke bener.in' : 'Akun saya',
       description: account == null
-          ? 'Masuk dengan akun Customer atau Mitra dari web bener.in.'
-          : '${account.name} · ${account.role == 'customer' ? 'Customer' : 'Mitra Reparasi'}',
+          ? 'Gunakan akun Customer atau Mitra Reparasi dari bener.in.'
+          : null,
       children: [
         if (account == null)
           Card(
@@ -83,7 +85,10 @@ class _AccountPageState extends State<AccountPage> {
                   children: [
                     TextFormField(
                       controller: _username,
-                      decoration: const InputDecoration(labelText: 'Username'),
+                      decoration: const InputDecoration(
+                        labelText: 'Username',
+                        floatingLabelBehavior: FloatingLabelBehavior.always,
+                      ),
                       textInputAction: TextInputAction.next,
                       validator: (value) =>
                           value == null || value.trim().isEmpty
@@ -95,6 +100,7 @@ class _AccountPageState extends State<AccountPage> {
                       controller: _password,
                       decoration: const InputDecoration(
                         labelText: 'Kata sandi',
+                        floatingLabelBehavior: FloatingLabelBehavior.always,
                       ),
                       obscureText: true,
                       validator: (value) => value == null || value.isEmpty
@@ -103,6 +109,37 @@ class _AccountPageState extends State<AccountPage> {
                     ),
                   ],
                 ),
+              ),
+            ),
+          )
+        else
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.page),
+              child: Row(
+                spacing: AppSpacing.md,
+                children: [
+                  CircleAvatar(
+                    radius: AppSpacing.section,
+                    backgroundColor: colors.primaryContainer,
+                    foregroundColor: colors.onPrimaryContainer,
+                    child: const Icon(Icons.person_outline),
+                  ),
+                  Expanded(
+                    child: Column(
+                      spacing: AppSpacing.xs,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(account.name, style: theme.textTheme.titleLarge),
+                        Text(
+                          account.role == 'customer'
+                              ? 'Customer'
+                              : 'Mitra Reparasi',
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -114,15 +151,25 @@ class _AccountPageState extends State<AccountPage> {
             isError: true,
           ),
         ],
-        if (account == null) const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.lg),
         if (_busy) ...[
           const LinearProgressIndicator(semanticsLabel: 'Memproses akun'),
           const SizedBox(height: AppSpacing.sm),
         ],
-        FilledButton(
-          onPressed: _busy ? null : _submit,
-          child: Text(account == null ? 'Masuk' : 'Keluar'),
-        ),
+        if (account == null)
+          FilledButton(
+            onPressed: _busy ? null : _submit,
+            child: const Text('Masuk'),
+          )
+        else
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: _busy ? null : _submit,
+              icon: const Icon(Icons.logout),
+              label: const Text('Keluar'),
+            ),
+          ),
       ],
     );
   }

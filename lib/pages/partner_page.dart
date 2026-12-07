@@ -10,59 +10,81 @@ class PartnerPage extends StatelessWidget {
   const PartnerPage({super.key, required this.api, required this.partnerId});
 
   final BenerinApi api;
-  final int? partnerId;
+  final int partnerId;
 
   @override
   Widget build(BuildContext context) {
-    final id = partnerId;
-
+    final theme = Theme.of(context);
     return ModulePage(
-      title: 'Profil Mitra',
-      description: id == null
-          ? 'Pilih mitra dari tab Jelajahi untuk membuka profilnya.'
-          : 'Layanan dan informasi usaha Mitra Reparasi.',
       children: [
-        if (id != null)
-          ApiPanel<ApiJson>(
-            key: ValueKey(id),
-            load: () => api.partner(id),
-            builder: (partner) {
-              final services = partner['layanan'];
-              final phone = partner['phone'];
-              final theme = Theme.of(context);
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.page),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: AppSpacing.md,
+        ApiPanel<ApiJson>(
+          key: ValueKey(partnerId),
+          load: () => api.partner(partnerId),
+          builder: (partner) {
+            final services = repairServices(partner['layanan']);
+            final phone = switch (partner['phone']) {
+              final String number when number.trim().isNotEmpty => number,
+              _ => null,
+            };
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                RepairCategoryIcon(services: partner['layanan']),
+                const SizedBox(height: AppSpacing.md),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    '${partner['name']}',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                if (services.isNotEmpty) ...[
+                  Text('Layanan reparasi', style: theme.textTheme.titleLarge),
+                  const SizedBox(height: AppSpacing.sm),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
                     children: [
-                      Row(
-                        children: [
-                          RepairCategoryIcon(services: services),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            child: Text(
-                              '${partner['name']}',
-                              style: theme.textTheme.titleLarge,
-                            ),
-                          ),
-                        ],
+                      for (final service in services)
+                        Chip(label: Text(service)),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.section),
+                ],
+                Text(
+                  phone == null ? 'Lokasi' : 'Lokasi dan kontak',
+                  style: theme.textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Card(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.place_outlined),
+                        title: const Text('Alamat'),
+                        subtitle: Text('${partner['address']}'),
                       ),
-                      Text(
-                        '${partner['address']}',
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                      if (services is List && services.isNotEmpty)
-                        Text('Layanan · ${services.join(', ')}'),
-                      if (phone is String && phone.isNotEmpty)
-                        Text('Kontak · $phone'),
+                      if (phone != null) ...[
+                        const Divider(
+                          height: 1,
+                          indent: AppSpacing.lg,
+                          endIndent: AppSpacing.lg,
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.phone_outlined),
+                          title: const Text('Telepon'),
+                          subtitle: Text(phone),
+                        ),
+                      ],
                     ],
                   ),
                 ),
-              );
-            },
-          ),
+              ],
+            );
+          },
+        ),
       ],
     );
   }

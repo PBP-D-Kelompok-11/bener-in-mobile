@@ -5,18 +5,20 @@ import '../theme/app_spacing.dart';
 class ModulePage extends StatelessWidget {
   const ModulePage({
     super.key,
-    required this.title,
-    required this.description,
+    this.title,
+    this.description,
     this.children = const [],
   });
 
-  final String title;
-  final String description;
+  final String? title;
+  final String? description;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final title = this.title;
+    final description = this.description;
 
     return SafeArea(
       child: LayoutBuilder(
@@ -25,6 +27,8 @@ class ModulePage extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
             child: ListView(
+              primary: false,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: EdgeInsets.fromLTRB(
                 constraints.maxWidth < 360 ? AppSpacing.lg : AppSpacing.page,
                 AppSpacing.section,
@@ -32,18 +36,22 @@ class ModulePage extends StatelessWidget {
                 AppSpacing.xl,
               ),
               children: [
-                Semantics(
-                  header: true,
-                  child: Text(title, style: theme.textTheme.headlineSmall),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  description,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                if (title != null)
+                  Semantics(
+                    header: true,
+                    child: Text(title, style: theme.textTheme.headlineSmall),
                   ),
-                ),
-                if (children.isNotEmpty)
+                if (title != null && description != null)
+                  const SizedBox(height: AppSpacing.sm),
+                if (description != null)
+                  Text(
+                    description,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                if (children.isNotEmpty &&
+                    (title != null || description != null))
                   const SizedBox(height: AppSpacing.section),
                 ...children,
               ],
