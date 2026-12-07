@@ -370,16 +370,25 @@ class _ModuleBar extends StatelessWidget {
             .scale(AppTypography.navigationLabelSize) >
         14;
     final narrow = MediaQuery.sizeOf(context).width < 320;
-    return Material(
-      color: colors.surface,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Divider(height: 1),
-          if (narrow || largeLabels)
-            SafeArea(
-              top: false,
-              child: Padding(
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(
+        AppSpacing.sm,
+        0,
+        AppSpacing.sm,
+        AppSpacing.sm,
+      ),
+      child: Material(
+        color: colors.surface,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.all(
+            Radius.circular(AppSpacing.section),
+          ),
+          side: BorderSide(color: colors.outlineVariant),
+        ),
+        child: narrow || largeLabels
+            ? Padding(
                 padding: const EdgeInsets.all(AppSpacing.xs),
                 child: Semantics(
                   role: SemanticsRole.tabBar,
@@ -422,22 +431,19 @@ class _ModuleBar extends StatelessWidget {
                     ],
                   ),
                 ),
+              )
+            : NavigationBar(
+                selectedIndex: modules.indexOf(selected),
+                onDestinationSelected: (index) => onSelected(modules[index]),
+                destinations: [
+                  for (final module in modules)
+                    NavigationDestination(
+                      icon: Icon(module.icon),
+                      selectedIcon: Icon(module.selectedIcon),
+                      label: _label(module),
+                    ),
+                ],
               ),
-            )
-          else
-            NavigationBar(
-              selectedIndex: modules.indexOf(selected),
-              onDestinationSelected: (index) => onSelected(modules[index]),
-              destinations: [
-                for (final module in modules)
-                  NavigationDestination(
-                    icon: Icon(module.icon),
-                    selectedIcon: Icon(module.selectedIcon),
-                    label: _label(module),
-                  ),
-              ],
-            ),
-        ],
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/benerin_api.dart';
 import '../models/repair.dart';
@@ -195,6 +196,7 @@ class _RepairFormPageState extends State<RepairFormPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final created = _created;
     final canClose = !_busy && (created != null || !_dirty);
     final largeText = MediaQuery.textScalerOf(context).scale(16) > 22;
@@ -209,8 +211,22 @@ class _RepairFormPageState extends State<RepairFormPage> {
         if (!didPop) _back();
       },
       child: Scaffold(
+        backgroundColor: created == null ? null : colors.primary,
         appBar: AppBar(
           title: Text(title),
+          backgroundColor: created == null ? null : colors.primary,
+          foregroundColor: created == null ? null : colors.onPrimary,
+          titleTextStyle: created == null
+              ? null
+              : theme.appBarTheme.titleTextStyle?.copyWith(
+                  color: colors.onPrimary,
+                ),
+          systemOverlayStyle: created == null
+              ? null
+              : SystemUiOverlayStyle.light.copyWith(
+                  systemNavigationBarColor: colors.primary,
+                  systemNavigationBarIconBrightness: Brightness.light,
+                ),
           leading: BackButton(onPressed: _busy ? null : _back),
           automaticallyImplyLeading: false,
         ),
@@ -222,87 +238,87 @@ class _RepairFormPageState extends State<RepairFormPage> {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 600),
-                    child: ListView(
-                      controller: _scroll,
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: const EdgeInsets.all(AppSpacing.page),
-                      children: [
-                        if (created != null)
-                          _Success(detail: created)
-                        else ...[
-                          Text(
-                            _editing
-                                ? 'Barang dan kerusakan'
-                                : _confirming
-                                ? '2 dari 2 · Konfirmasi'
-                                : '1 dari 2 · Detail barang',
-                            style: theme.textTheme.labelLarge,
+                    child: created != null
+                        ? _Success(detail: created)
+                        : ListView(
+                            controller: _scroll,
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
+                            padding: const EdgeInsets.all(AppSpacing.page),
+                            children: [
+                              Text(
+                                _editing
+                                    ? 'Barang dan kerusakan'
+                                    : _confirming
+                                    ? '2 dari 2 · Konfirmasi'
+                                    : '1 dari 2 · Detail barang',
+                                style: theme.textTheme.labelLarge,
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  _editing
+                                      ? widget.editing!.request.itemName
+                                      : _confirming
+                                      ? 'Periksa pengajuanmu'
+                                      : 'Apa yang ingin kamu perbaiki?',
+                                  style: theme.textTheme.headlineSmall,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.section),
+                              if (_error != null) ...[
+                                Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    _uncertain
+                                        ? 'Hasil pengajuan belum diketahui. Daftar reparasi diperbarui. Jika perlu, kirim ulang pengajuan yang sama.'
+                                        : _error!.message,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: theme.colorScheme.error,
+                                    ),
+                                  ),
+                                ),
+                                if (_error!.needsSignIn)
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: TextButton(
+                                      onPressed: _busy ? null : _renewSession,
+                                      child: const Text('Masuk kembali'),
+                                    ),
+                                  ),
+                                const SizedBox(height: AppSpacing.lg),
+                              ],
+                              if (_confirming) ...[
+                                _Preview(
+                                  label:
+                                      repairCategoryLabels[_category] ??
+                                      _category!,
+                                  name: _item.text.trim(),
+                                  description: _description.text.trim(),
+                                  partner: widget.partner!.name,
+                                ),
+                                const SizedBox(height: AppSpacing.md),
+                                const Text(
+                                  'Mitra yang dipilih akan meninjau permintaanmu. Mitra tidak dapat diganti setelah pengajuan dikirim.',
+                                ),
+                                if (!_uncertain)
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: TextButton(
+                                      onPressed: _busy ? null : _goToFields,
+                                      child: const Text('Ubah isian'),
+                                    ),
+                                  ),
+                              ] else
+                                _fields(context),
+                            ],
                           ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Semantics(
-                            header: true,
-                            child: Text(
-                              _editing
-                                  ? widget.editing!.request.itemName
-                                  : _confirming
-                                  ? 'Periksa pengajuanmu'
-                                  : 'Apa yang ingin kamu perbaiki?',
-                              style: theme.textTheme.headlineSmall,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.section),
-                          if (_error != null) ...[
-                            Semantics(
-                              liveRegion: true,
-                              child: Text(
-                                _uncertain
-                                    ? 'Hasil pengajuan belum diketahui. Daftar reparasi diperbarui. Jika perlu, kirim ulang pengajuan yang sama.'
-                                    : _error!.message,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: theme.colorScheme.error,
-                                ),
-                              ),
-                            ),
-                            if (_error!.needsSignIn)
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: TextButton(
-                                  onPressed: _busy ? null : _renewSession,
-                                  child: const Text('Masuk kembali'),
-                                ),
-                              ),
-                            const SizedBox(height: AppSpacing.lg),
-                          ],
-                          if (_confirming) ...[
-                            _Preview(
-                              label:
-                                  repairCategoryLabels[_category] ?? _category!,
-                              name: _item.text.trim(),
-                              description: _description.text.trim(),
-                              partner: widget.partner!.name,
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            const Text(
-                              'Mitra yang dipilih akan meninjau permintaanmu. Mitra tidak dapat diganti setelah pengajuan dikirim.',
-                            ),
-                            if (!_uncertain)
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: TextButton(
-                                  onPressed: _busy ? null : _goToFields,
-                                  child: const Text('Ubah isian'),
-                                ),
-                              ),
-                          ] else
-                            _fields(context),
-                        ],
-                      ],
-                    ),
                   ),
                 ),
               ),
               RepairActionBar(
+                onPrimarySurface: created != null,
                 label: created != null
                     ? 'Lihat detail reparasi'
                     : _editing
@@ -512,29 +528,62 @@ class _Success extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: AppSpacing.md,
-      children: [
-        Icon(Icons.task_alt, size: 48, color: theme.colorScheme.primary),
-        Semantics(
-          header: true,
-          child: Text(
-            'Permintaan berhasil dikirim',
-            style: theme.textTheme.headlineSmall,
+    final colors = theme.colorScheme;
+    return CustomScrollView(
+      slivers: [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.page),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(color: colors.onPrimary),
+              textAlign: TextAlign.center,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: AppSpacing.md,
+                children: [
+                  CircleAvatar(
+                    radius: 44,
+                    backgroundColor: colors.surface,
+                    foregroundColor: colors.primary,
+                    child: const Icon(Icons.check_rounded, size: 48),
+                  ),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Permintaan berhasil dikirim',
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        color: colors.onPrimary,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    detail.request.status == RepairStatus.pending
+                        ? 'Mitra akan meninjau permintaan reparasimu.'
+                        : 'Detail menampilkan status terbaru dari Mitra.',
+                  ),
+                  Text(
+                    detail.request.itemName,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: colors.onPrimary,
+                    ),
+                  ),
+                  Text(detail.request.partnerName),
+                  RepairStatusBadge(status: detail.request.statusKey),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: colors.onPrimary,
+                    ),
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text(
+                      'Kembali ke daftar reparasi',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
-        Text(
-          detail.request.status == RepairStatus.pending
-              ? 'Mitra akan meninjau permintaan reparasimu.'
-              : 'Detail menampilkan status terbaru dari Mitra.',
-        ),
-        Text(detail.request.itemName, style: theme.textTheme.titleLarge),
-        Text(detail.request.partnerName),
-        RepairStatusBadge(status: detail.request.statusKey),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Kembali ke daftar reparasi'),
         ),
       ],
     );

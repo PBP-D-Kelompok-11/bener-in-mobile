@@ -40,6 +40,15 @@ void main() {
       expect(find.text('Periksa pengajuanmu'), findsOneWidget);
       await _tap(tester, 'Kirim permintaan');
       expect(find.text('Permintaan berhasil dikirim'), findsOneWidget);
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+      final successPage = tester.widget<Scaffold>(
+        find.ancestor(
+          of: find.text('Permintaan berhasil dikirim'),
+          matching: find.byType(Scaffold),
+        ),
+      );
+      expect(successPage.backgroundColor, AppTheme.light.colorScheme.primary);
+      expect(find.text('Menunggu'), findsOneWidget);
       expect(api.createdPartner, 17);
       expect(api.listCalls, 2);
       await _tap(tester, 'Lihat detail reparasi');
@@ -334,6 +343,13 @@ void main() {
         ),
       );
       expect(find.text('Reparasi'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text(api.itemName)).style?.fontSize,
+        AppTheme.light.textTheme.titleLarge?.fontSize,
+      );
+      final status = find.text('Mitra menandai reparasi selesai.');
+      await tester.scrollUntilVisible(status, 180);
+      expect(status, findsOneWidget);
       await tester.scrollUntilVisible(find.text('Riwayat status'), 180);
       await tester.pumpAndSettle();
       expect(find.text('Peristiwa terakhir'), findsOneWidget);

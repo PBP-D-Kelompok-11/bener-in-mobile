@@ -23,6 +23,10 @@ class RepairEditorialHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final foreground = theme.colorScheme.onPrimary;
+    final largeText = MediaQuery.textScalerOf(context).scale(16) > 22;
+    final titleStyle = largeText
+        ? theme.textTheme.titleLarge
+        : theme.textTheme.headlineSmall;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -65,9 +69,7 @@ class RepairEditorialHeader extends StatelessWidget {
                         header: true,
                         child: Text(
                           title,
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            color: foreground,
-                          ),
+                          style: titleStyle?.copyWith(color: foreground),
                         ),
                       ),
                       if (subtitle case final subtitle?)
@@ -87,10 +89,20 @@ class RepairEditorialHeader extends StatelessWidget {
         Stack(
           children: [
             Positioned.fill(
-              child: FractionallySizedBox(
-                alignment: Alignment.topCenter,
-                heightFactor: 0.42,
-                child: ColoredBox(color: theme.colorScheme.primary),
+              child: ColoredBox(
+                color: theme.colorScheme.primary,
+                child: FractionallySizedBox(
+                  alignment: Alignment.bottomCenter,
+                  heightFactor: 0.58,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: theme.scaffoldBackgroundColor,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(AppShape.cardRadius),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
             _EditorialWidth(
@@ -164,37 +176,50 @@ class RepairActionBar extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.busy = false,
+    this.onPrimarySurface = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool busy;
+  final bool onPrimarySurface;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surface,
-    child: SafeArea(
-      top: false,
-      child: _EditorialWidth(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.page,
-            AppSpacing.sm,
-            AppSpacing.page,
-            AppSpacing.md,
-          ),
-          child: FilledButton(
-            style: FilledButton.styleFrom(shape: const StadiumBorder()),
-            onPressed: busy ? null : onPressed,
-            child: Text(
-              busy ? 'Sedang memproses…' : label,
-              textAlign: TextAlign.center,
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: onPrimarySurface ? colors.primary : colors.surface,
+      child: SafeArea(
+        top: false,
+        child: _EditorialWidth(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.sm,
+              AppSpacing.page,
+              AppSpacing.md,
+            ),
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                shape: const StadiumBorder(),
+                backgroundColor: onPrimarySurface
+                    ? colors.primaryContainer
+                    : null,
+                foregroundColor: onPrimarySurface
+                    ? colors.onPrimaryContainer
+                    : null,
+              ),
+              onPressed: busy ? null : onPressed,
+              child: Text(
+                busy ? 'Sedang memproses…' : label,
+                textAlign: TextAlign.center,
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 String repairDate(DateTime timestamp, {bool includeTime = false}) {
