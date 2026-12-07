@@ -72,8 +72,8 @@ void main() {
       await tester.tap(find.text('Masuk ke akun'));
       await tester.pumpAndSettle();
       await _login(tester);
-      expect(find.text('Dampak reparasimu'), findsOneWidget);
-      expect(find.text('1 reparasi berhasil'), findsWidgets);
+      expect(find.text('Review & Impact Tracker'), findsOneWidget);
+      expect(find.text('3 reparasi berhasil'), findsOneWidget);
       expect(api.impactCalls, 1);
       await _visit(tester, 'Beranda');
       expect(find.text('Halo, Customer Uji'), findsOneWidget);
@@ -474,11 +474,11 @@ class _FixtureApi extends BenerinApi {
     expect(_role, 'customer');
     impactCalls++;
     return {
-      'saved_count': 1,
+      'saved_count': 3,
       'current_badge': {'name': 'Mulai Bener', 'min': 1, 'unlocked': true},
       'next_badge': {'name': 'Makin Bener', 'min': 5, 'unlocked': false},
-      'progress_percent': 20,
-      'remaining': 4,
+      'progress_percent': 60,
+      'remaining': 2,
       'badges': [
         {'name': 'Mulai Bener', 'min': 1, 'unlocked': true},
         {'name': 'Makin Bener', 'min': 5, 'unlocked': false},
