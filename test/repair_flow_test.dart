@@ -33,6 +33,9 @@ void main() {
       expect(find.text('Isi nama barang.'), findsOneWidget);
       expect(api.submissionKeys, isEmpty);
       await _fill(tester);
+      expect(find.text('Pilih kategori barang.'), findsNothing);
+      expect(find.text('Isi nama barang.'), findsNothing);
+      expect(find.text('Jelaskan kerusakan barang.'), findsNothing);
       await _tap(tester, 'Tinjau pengajuan');
       expect(find.text('Periksa pengajuanmu'), findsOneWidget);
       await _tap(tester, 'Kirim permintaan');

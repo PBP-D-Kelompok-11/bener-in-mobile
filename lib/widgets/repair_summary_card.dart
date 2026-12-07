@@ -29,14 +29,19 @@ class RepairSummaryCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.md,
+            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.md,
+              spacing: AppSpacing.sm,
               children: [
                 RepairCategoryIcon(
                   services: [repair.category],
-                  radius: AppSpacing.page,
+                  radius: AppSpacing.lg,
                 ),
                 Expanded(
                   child: Column(
@@ -50,12 +55,21 @@ class RepairSummaryCard extends StatelessWidget {
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      if (date != null)
-                        Text(
-                          repairDate(date),
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      RepairStatusBadge(status: repair.statusKey),
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
+                        children: [
+                          RepairStatusBadge(status: repair.statusKey),
+                          if (date != null)
+                            Text(
+                              repairDate(date),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                 ),

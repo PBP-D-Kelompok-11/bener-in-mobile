@@ -93,6 +93,10 @@ void main() {
       expect(find.text('Halo, Customer Uji'), findsOneWidget);
       final all = find.text('Lihat daftar reparasi');
       await tester.scrollUntilVisible(all, 200);
+      expect(
+        tester.getTopLeft(find.text('Reparasi kamu')).dy,
+        lessThan(tester.getTopLeft(find.text('Mau reparasi apa?')).dy),
+      );
       expect(find.text('Ponsel Uji'), findsOneWidget);
       expect(find.text('Sepatu Uji'), findsOneWidget);
       expect(find.text('Laptop Lama'), findsNothing);

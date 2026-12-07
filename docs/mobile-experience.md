@@ -14,7 +14,7 @@
 | User | Destinations | Beranda |
 | --- | --- | --- |
 | Guest | Beranda, Jelajahi, Reparasi, Impact, Akun | Repair-first hero, informational categories and a sign-in action for tracking. Reparasi and Impact show sign-in gates. |
-| Customer | Beranda, Jelajahi, Reparasi, Impact, Akun | Account-name greeting and up to two repairs from the authorized list. Active rows come first, with recent returned rows as fallback. The list action opens Reparasi. |
+| Customer | Beranda, Jelajahi, Reparasi, Impact, Akun | Account-name greeting in the hero. Up to two repairs from the authorized list appear before the category guide. Active rows come first, with recent returned rows as fallback. The list action opens Reparasi. |
 | Mitra Reparasi | Beranda, Permintaan, Jelajahi, Akun | Task-oriented hero and up to two assigned requests. Pending rows come first, followed by other active rows. Includes links to Akun and Jelajahi. |
 
 Akun retains the session and form behavior, with separate signed-in identity and login layouts. Jelajahi shows the existing fixed Depok search context, address, service categories and distance when supplied. Profil Mitra separates identity, services, address and authorized contact. Reparasi and Permintaan group the existing returned records without presenting a total or unsupported actions. Impact presents the API count, progress and badge names.
@@ -28,3 +28,9 @@ Akun retains the session and form behavior, with separate signed-in identity and
 - **Hisyam (A)** owns auth and profile behavior. **Hafizh (C)** owns the partner profile; use the contextual route for existing registered results. **Dave (D)** owns actual map, filters, location and saved places. Category tiles on Beranda are informational until a filter handoff exists.
 - **Aufa (E)** owns the Review and Impact screens. The shell opens the existing Impact page for Customers. The page reads the completed-repair count from `GET /api/v1/impact/`.
 - **Akmal (B)** owns the repair workflow. Beranda and the role-specific list open the same repair detail. Registered partner details hand off Customer submissions, and the server determines available decisions and edits. See [Module B Mobile](module-b-mobile.md) for the data contract and demo.
+
+## M6.1 visual patterns
+
+The Guest hero leads to discovery and keeps the category guide above the sign-in entry for tracking. Customer and Mitra greetings sit inside the Forest hero. Customer activity follows the hero, while the Mitra hero opens assigned requests and the adjacent preview prioritizes pending work. The four static category illustrations use outlined tiles without elevation or tap feedback. Repair previews use the same category, title, Mitra name, status and date order as the repair list.
+
+The compact hierarchy and large-text wrapping follow Airbnb's accessibility patterns. The distinction between discovery, ongoing work and history follows Uber's transaction model. Urban Company's service categories inform the static guide. Back Market informs the repair-first brand voice, and Material supplies native feedback and control conventions. [Airbnb](https://airbnb.tech/mobile/making-airbnbs-android-app-more-accessible/) · [Uber](https://www.uber.com/us/en/u/redesigned-uber-app/) · [Urban Company](https://play.google.com/store/apps/details?id=com.urbanclap.urbanclap) · [Back Market](https://engineering.backmarket.com/discover-the-magic-working-behind-our-new-mobile-app-rebranding-c351a07d305a) · [Material](https://developer.android.com/design/ui/mobile/guides/components/material-overview)

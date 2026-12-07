@@ -264,12 +264,9 @@ class _RepairDetailPageState extends State<RepairDetailPage> {
                         repair.category,
                     title: repair.itemName,
                     subtitle: 'Permintaan #${repair.id}',
-                    icon: Align(
-                      alignment: Alignment.centerLeft,
-                      child: RepairCategoryIcon(
-                        services: [repair.category],
-                        radius: AppSpacing.page,
-                      ),
+                    icon: RepairCategoryIcon(
+                      services: [repair.category],
+                      radius: AppSpacing.lg,
                     ),
                     card: _StatusSummary(detail: detail),
                   ),
@@ -282,6 +279,21 @@ class _RepairDetailPageState extends State<RepairDetailPage> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           spacing: AppSpacing.section,
                           children: [
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: Icon(
+                                Icons.storefront_outlined,
+                                color: colors.primary,
+                              ),
+                              title: Text(repair.partnerName),
+                              subtitle: const Text('Mitra reparasi'),
+                              trailing: repair.partnerId == null
+                                  ? null
+                                  : const Icon(Icons.chevron_right),
+                              onTap: repair.partnerId == null
+                                  ? null
+                                  : () => widget.onPartner(repair.partnerId!),
+                            ),
                             if (canCancel || secondary.isNotEmpty)
                               Wrap(
                                 spacing: AppSpacing.sm,
@@ -313,22 +325,6 @@ class _RepairDetailPageState extends State<RepairDetailPage> {
                               content: Text(
                                 repair.description ??
                                     'Deskripsi belum tersedia.',
-                              ),
-                            ),
-                            _DetailSection(
-                              title: 'Mitra reparasi',
-                              content: ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(repair.partnerName),
-                                subtitle: repair.partnerId == null
-                                    ? null
-                                    : const Text('Lihat informasi mitra'),
-                                trailing: repair.partnerId == null
-                                    ? null
-                                    : const Icon(Icons.chevron_right),
-                                onTap: repair.partnerId == null
-                                    ? null
-                                    : () => widget.onPartner(repair.partnerId!),
                               ),
                             ),
                             _DetailSection(
@@ -394,8 +390,10 @@ class _StatusSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSpacing.sm,
       children: [
-        Text('Status reparasi', style: theme.textTheme.titleMedium),
-        RepairStatusBadge(status: repair.statusKey),
+        Semantics(
+          label: 'Status reparasi',
+          child: RepairStatusBadge(status: repair.statusKey),
+        ),
         Text(switch (repair.status) {
           RepairStatus.pending => 'Permintaan menunggu keputusan Mitra.',
           RepairStatus.accepted => 'Mitra sudah menerima permintaan ini.',
@@ -544,17 +542,16 @@ class _RepairTimeline extends StatelessWidget {
                       children: [
                         RepairStatusBadge(status: event.statusKey),
                         if (index == 0) const Text('Peristiwa terakhir'),
-                        if (event.occurredAt case final date?)
-                          Text(
-                            repairDate(date, includeTime: true),
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        if (event.actorRole == 'customer' ||
+                        if (event.occurredAt != null ||
+                            event.actorRole == 'customer' ||
                             event.actorRole == 'mitra')
                           Text(
-                            event.actorRole == 'customer'
-                                ? 'Customer'
-                                : 'Mitra reparasi',
+                            [
+                              if (event.occurredAt case final date?)
+                                repairDate(date, includeTime: true),
+                              if (event.actorRole == 'customer') 'Customer',
+                              if (event.actorRole == 'mitra') 'Mitra reparasi',
+                            ].join(' · '),
                             style: theme.textTheme.bodySmall,
                           ),
                         if (event.reason?.trim().isNotEmpty == true)
@@ -663,6 +660,7 @@ class _RepairDecisionState extends State<_RepairDecision> {
                   enabled: !_busy,
                   decoration: InputDecoration(
                     labelText: 'Alasan',
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
                     errorText: _error?.fieldErrors['reason'],
                   ),
                   minLines: 2,

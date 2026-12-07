@@ -28,44 +28,60 @@ class RepairEditorialHeader extends StatelessWidget {
       children: [
         ColoredBox(
           color: theme.colorScheme.primary,
-          child: _EditorialWidth(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.page,
-                AppSpacing.lg,
-                AppSpacing.page,
-                AppSpacing.page,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _HeaderContours(foreground.withValues(alpha: 0.08)),
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: AppSpacing.sm,
-                children: [
-                  ?icon,
-                  Text(
-                    eyebrow,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: AppColors.softSage,
-                    ),
+              _EditorialWidth(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.page,
+                    AppSpacing.lg,
+                    AppSpacing.page,
+                    AppSpacing.page,
                   ),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        color: foreground,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: AppSpacing.sm,
+                    children: [
+                      Row(
+                        spacing: AppSpacing.sm,
+                        children: [
+                          ?icon,
+                          Expanded(
+                            child: Text(
+                              eyebrow,
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: AppColors.softSage,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          title,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            color: foreground,
+                          ),
+                        ),
+                      ),
+                      if (subtitle case final subtitle?)
+                        Text(
+                          subtitle,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: foreground,
+                          ),
+                        ),
+                    ],
                   ),
-                  if (subtitle case final subtitle?)
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: foreground,
-                      ),
-                    ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
         ),
         Stack(
@@ -97,6 +113,33 @@ class RepairEditorialHeader extends StatelessWidget {
       ],
     );
   }
+}
+
+class _HeaderContours extends CustomPainter {
+  const _HeaderContours(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    for (var ring = 0; ring < 6; ring++) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(size.width + 8 - ring * 5, 16.0 + ring * 3),
+          width: 50.0 + ring * 24,
+          height: 42.0 + ring * 19,
+        ),
+        line,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HeaderContours oldDelegate) => oldDelegate.color != color;
 }
 
 class _EditorialWidth extends StatelessWidget {

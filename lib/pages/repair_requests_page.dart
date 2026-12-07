@@ -49,10 +49,9 @@ class _RepairRequestsPageState extends State<RepairRequestsPage> {
     final isMitra = widget.isMitra;
     return ModulePage(
       title: isMitra ? null : 'Permintaan reparasimu',
+      description: isMitra ? null : 'Pantau dan kelola permintaan reparasimu.',
       children: [
         if (!isMitra) ...[
-          const Text('Pantau dan kelola permintaan reparasimu.'),
-          const SizedBox(height: AppSpacing.md),
           Align(
             alignment: Alignment.centerLeft,
             child: FilledButton.icon(
@@ -102,7 +101,7 @@ class _RepairRequestsPageState extends State<RepairRequestsPage> {
             ].where((group) => group.items.isNotEmpty);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.lg,
+              spacing: AppSpacing.md,
               children: [
                 if (isMitra)
                   ClipRRect(
@@ -119,14 +118,17 @@ class _RepairRequestsPageState extends State<RepairRequestsPage> {
                         spacing: AppSpacing.sm,
                         children: [
                           Text(
-                            'Daftar terbaru',
-                            style: theme.textTheme.titleMedium,
+                            'Hingga 50 permintaan terbaru.',
+                            style: theme.textTheme.bodySmall,
                           ),
                           Wrap(
                             spacing: AppSpacing.lg,
                             runSpacing: AppSpacing.sm,
                             children: [
-                              Text('${pending.length} menunggu'),
+                              Text(
+                                '${pending.length} menunggu',
+                                style: theme.textTheme.titleMedium,
+                              ),
                               Text('${active.length} aktif'),
                               Text('${history.length} riwayat'),
                             ],
@@ -135,10 +137,11 @@ class _RepairRequestsPageState extends State<RepairRequestsPage> {
                       ),
                     ),
                   ),
-                Text(
-                  'Hingga 50 permintaan terbaru.',
-                  style: theme.textTheme.bodySmall,
-                ),
+                if (!isMitra)
+                  Text(
+                    'Hingga 50 permintaan terbaru.',
+                    style: theme.textTheme.bodySmall,
+                  ),
                 Wrap(
                   spacing: AppSpacing.sm,
                   runSpacing: AppSpacing.xs,

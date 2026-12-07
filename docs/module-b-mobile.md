@@ -32,13 +32,17 @@ The submission form keeps its input across steps and recoverable errors. A singl
 
 Repair history displays the newest recorded event first, with the API's deterministic ordering retained in reverse. The stage legend highlights the authoritative current status and marks only recorded stages. Rejected, cancelled and unable-to-repair outcomes use their own status presentation. Terminal details provide no mutation controls.
 
-The shell invalidates the shared repair list on confirmed saves and conflicts. It clears protected state when the account changes. If the API reports an expired session, the existing Akun form can renew it. An unchanged account ID and role retain the current draft. Switching accounts closes the protected routes. A 409 reloads the current detail and available controls. An unavailable or unauthorized detail shows a recoverable state with back navigation.
+The shell invalidates the shared repair list on confirmed saves and conflicts. A successful manual detail reload also refreshes Beranda and the repair list. It clears protected state when the account changes. If the API reports an expired session, the existing Akun form can renew it. An unchanged account ID and role retain the current draft. Switching accounts closes the protected routes. A 409 reloads the current detail and available controls. An unavailable or unauthorized detail shows a recoverable state with back navigation.
 
 Discovery and partner profile keep ownership of their existing screens. Only a validated registered partner detail enters the Module B form. External map IDs and legacy profile IDs cannot be used for this handoff. Module E's existing Impact endpoint counts completed repairs. Its existing pending-review endpoint reports eligible repair IDs. Module B offers no review button until Module E provides a supported Flutter entry point.
 
 ## Soft Editorial components
 
 `lib/widgets/repair_editorial.dart` provides a contextual forest header, a content-sized overlapping surface, a bottom action bar and local timestamp formatting. `RepairSummaryCard` keeps the shared category art and status badge with a full-card tap target. `RepairDetailPage` supplies the state card and timeline. `ModulePage`, `ApiPanel`, `ModuleState` and the original theme remain in use.
+
+M6.1 adds a subtle contour to the contextual header and brings the assigned Mitra directly below the status surface. History keeps the actual event, actor, time and supplied reason, with actor and time on a wrapping metadata line. Request rows group the badge with the date. The Mitra overview emphasizes incoming decisions and labels its counts with the 50-record limit.
+
+The submission form keeps labels visible while editing, marks the chosen category in the native menu, and identifies the receiving Mitra in both steps. After a failed validation, corrected fields clear their inline error as the user edits them. The confirmation presents the recipient before the item and damage summary. At larger text scales, compact app-bar titles leave room for back navigation. The safe-area action bar, screen scroll and native confirmation dialogs continue to handle keyboard and large-text layouts.
 
 ## Local verification and demo
 

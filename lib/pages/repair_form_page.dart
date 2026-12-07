@@ -197,11 +197,12 @@ class _RepairFormPageState extends State<RepairFormPage> {
     final theme = Theme.of(context);
     final created = _created;
     final canClose = !_busy && (created != null || !_dirty);
+    final largeText = MediaQuery.textScalerOf(context).scale(16) > 22;
     final title = created != null
-        ? 'Pengajuan terkirim'
+        ? (largeText ? 'Terkirim' : 'Pengajuan terkirim')
         : _editing
-        ? 'Edit permintaan'
-        : 'Ajukan reparasi';
+        ? (largeText ? 'Edit' : 'Edit permintaan')
+        : (largeText ? 'Pengajuan' : 'Ajukan reparasi');
     return PopScope<RepairDetail>(
       canPop: canClose,
       onPopInvokedWithResult: (didPop, _) {
@@ -239,13 +240,16 @@ class _RepairFormPageState extends State<RepairFormPage> {
                             style: theme.textTheme.labelLarge,
                           ),
                           const SizedBox(height: AppSpacing.sm),
-                          Text(
-                            _editing
-                                ? widget.editing!.request.itemName
-                                : _confirming
-                                ? 'Periksa pengajuanmu'
-                                : 'Apa yang ingin kamu perbaiki?',
-                            style: theme.textTheme.headlineSmall,
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              _editing
+                                  ? widget.editing!.request.itemName
+                                  : _confirming
+                                  ? 'Periksa pengajuanmu'
+                                  : 'Apa yang ingin kamu perbaiki?',
+                              style: theme.textTheme.headlineSmall,
+                            ),
                           ),
                           const SizedBox(height: AppSpacing.section),
                           if (_error != null) ...[
@@ -326,6 +330,7 @@ class _RepairFormPageState extends State<RepairFormPage> {
     final partner = widget.partner;
     return Form(
       key: _form,
+      autovalidateMode: AutovalidateMode.onUserInteractionIfError,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.lg,
@@ -344,6 +349,7 @@ class _RepairFormPageState extends State<RepairFormPage> {
               itemHeight: null,
               decoration: InputDecoration(
                 labelText: 'Kategori barang',
+                floatingLabelBehavior: FloatingLabelBehavior.always,
                 errorText: _fieldErrors['category'],
               ),
               selectedItemBuilder: (context) => [
@@ -358,7 +364,14 @@ class _RepairFormPageState extends State<RepairFormPage> {
                       padding: const EdgeInsets.symmetric(
                         vertical: AppSpacing.md,
                       ),
-                      child: Text(entry.value),
+                      child: Row(
+                        spacing: AppSpacing.sm,
+                        children: [
+                          Expanded(child: Text(entry.value)),
+                          if (entry.key == _category)
+                            const Icon(Icons.check, size: 18),
+                        ],
+                      ),
                     ),
                   ),
               ],
@@ -381,6 +394,7 @@ class _RepairFormPageState extends State<RepairFormPage> {
             enabled: !_busy,
             decoration: InputDecoration(
               labelText: 'Nama barang',
+              floatingLabelBehavior: FloatingLabelBehavior.always,
               errorText: _fieldErrors['item_name'],
             ),
             textInputAction: TextInputAction.next,
@@ -393,6 +407,7 @@ class _RepairFormPageState extends State<RepairFormPage> {
             enabled: !_busy,
             decoration: InputDecoration(
               labelText: 'Deskripsi kerusakan',
+              floatingLabelBehavior: FloatingLabelBehavior.always,
               errorText: _fieldErrors['description'],
             ),
             minLines: 3,
@@ -443,9 +458,10 @@ class _PartnerSummary extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: AppSpacing.xs,
           children: [
-            Text('Mitra terdaftar', style: theme.textTheme.labelMedium),
-            Text(partner.name, style: theme.textTheme.titleLarge),
-            if (services.isNotEmpty) Text(services.join(' · ')),
+            Text('Dikirim ke Mitra', style: theme.textTheme.labelMedium),
+            Text(partner.name, style: theme.textTheme.titleMedium),
+            if (services.isNotEmpty)
+              Text(services.join(' · '), style: theme.textTheme.bodySmall),
           ],
         ),
       ),
@@ -464,22 +480,28 @@ class _Preview extends StatelessWidget {
   final String label, name, description, partner;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(AppSpacing.page),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.md,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.labelLarge),
-          Text(name, style: Theme.of(context).textTheme.titleLarge),
-          Text(description),
-          const Divider(),
-          Text(partner, style: Theme.of(context).textTheme.titleMedium),
-        ],
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.page),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Dikirim ke Mitra', style: type.labelMedium),
+            Text(partner, style: type.titleMedium),
+            const SizedBox(height: AppSpacing.sm),
+            const Divider(),
+            const SizedBox(height: AppSpacing.sm),
+            Text(label, style: type.labelMedium),
+            Text(name, style: type.titleLarge),
+            const SizedBox(height: AppSpacing.xs),
+            Text(description),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Success extends StatelessWidget {

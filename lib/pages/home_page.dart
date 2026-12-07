@@ -30,22 +30,19 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final account = this.account;
     final repairs = this.repairs;
     final isMitra = account?.role == 'mitra';
     return ModulePage(
       children: [
-        if (account != null) ...[
-          Text('Halo, ${account.name}', style: theme.textTheme.titleMedium),
-          const SizedBox(height: AppSpacing.md),
-        ],
-        _HomeHero(isMitra: isMitra, onStart: isMitra ? onRepairs : onExplore),
+        _HomeHero(
+          isMitra: isMitra,
+          name: account?.name,
+          onStart: isMitra ? onRepairs : onExplore,
+        ),
         const SizedBox(height: AppSpacing.section),
-        if (!isMitra) ...[
-          const _HomeHeading('Mau reparasi apa?'),
-          const SizedBox(height: AppSpacing.md),
-          const _CategoryGrid(),
+        if (account == null) ...[
+          const _HomeCategories(),
           const SizedBox(height: AppSpacing.section),
         ],
         _HomeHeading(isMitra ? 'Permintaan untukmu' : 'Reparasi kamu'),
@@ -111,6 +108,10 @@ class HomePage extends StatelessWidget {
               ),
             ),
         ],
+        if (account != null && !isMitra) ...[
+          const SizedBox(height: AppSpacing.lg),
+          const _HomeCategories(),
+        ],
         if (isMitra) ...[
           const SizedBox(height: AppSpacing.section),
           Wrap(
@@ -136,9 +137,10 @@ class HomePage extends StatelessWidget {
 }
 
 class _HomeHero extends StatelessWidget {
-  const _HomeHero({required this.isMitra, required this.onStart});
+  const _HomeHero({required this.isMitra, this.name, required this.onStart});
 
   final bool isMitra;
+  final String? name;
   final VoidCallback onStart;
 
   @override
@@ -160,14 +162,14 @@ class _HomeHero extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        isMitra ? 'Mitra Reparasi' : 'Repair before replace',
-                        style: theme.textTheme.labelMedium?.copyWith(
+                        name == null ? 'Repair before replace' : 'Halo, $name',
+                        style: theme.textTheme.labelLarge?.copyWith(
                           color: colors.secondaryContainer,
                         ),
                       ),
                     ),
                     CircleAvatar(
-                      radius: AppSpacing.section,
+                      radius: AppSpacing.page,
                       backgroundColor: colors.secondaryContainer,
                       foregroundColor: colors.onSecondaryContainer,
                       child: Icon(
@@ -199,7 +201,7 @@ class _HomeHero extends StatelessWidget {
                     color: colors.onPrimary,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppSpacing.md),
                 FilledButton.icon(
                   onPressed: onStart,
                   style: FilledButton.styleFrom(
@@ -222,12 +224,24 @@ class _HomeHero extends StatelessWidget {
   }
 }
 
+class _HomeCategories extends StatelessWidget {
+  const _HomeCategories();
+
+  @override
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: AppSpacing.md,
+    children: [_HomeHeading('Mau reparasi apa?'), _CategoryGrid()],
+  );
+}
+
 class _CategoryGrid extends StatelessWidget {
   const _CategoryGrid();
 
   @override
   Widget build(BuildContext context) {
-    final labelStyle = Theme.of(context).textTheme.labelLarge!;
+    final theme = Theme.of(context);
+    final labelStyle = theme.textTheme.labelLarge!;
     final largeLabels =
         MediaQuery.textScalerOf(context).scale(labelStyle.fontSize!) > 18;
     return LayoutBuilder(
@@ -247,7 +261,13 @@ class _CategoryGrid extends StatelessWidget {
             ])
               SizedBox(
                 width: width,
-                child: Card(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: theme.colorScheme.outlineVariant),
+                    borderRadius: const BorderRadius.all(
+                      Radius.circular(AppShape.controlRadius),
+                    ),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpacing.md),
                     child: Row(
