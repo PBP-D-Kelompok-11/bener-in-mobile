@@ -2,20 +2,30 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../models/repair.dart';
+
 typedef ApiJson = Map<String, Object?>;
 
 class ApiAccount {
-  const ApiAccount({required this.name, required this.role});
+  const ApiAccount({required this.name, required this.role, this.id});
 
   final String name;
   final String role;
+  final int? id;
 }
 
 class ApiException implements Exception {
-  const ApiException(this.message, {this.statusCode});
+  const ApiException(
+    this.message, {
+    this.statusCode,
+    this.fieldErrors = const {},
+    this.needsSignIn = false,
+  });
 
   final String message;
   final int? statusCode;
+  final Map<String, String> fieldErrors;
+  final bool needsSignIn;
 
   @override
   String toString() => message;
@@ -40,6 +50,7 @@ class BenerinApi {
   final _cookies = <String, Cookie>{};
   String? _csrfToken;
   bool _changingSession = false;
+  int _sessionVersion = 0;
 
   Future<ApiAccount> login(String username, String password) async {
     _beginSessionChange();
@@ -56,6 +67,7 @@ class BenerinApi {
       return ApiAccount(
         name: _string(user, 'nama_lengkap'),
         role: _string(user, 'role'),
+        id: user['id'] is int ? user['id'] as int : null,
       );
     } on ApiException catch (error) {
       if (error.statusCode == 400) {
@@ -83,7 +95,91 @@ class BenerinApi {
   }
 
   Future<List<ApiJson>> repairs() async {
-    return _results(await _request('repairs/'));
+    return _results(await _request('repairs/', repairErrors: true));
+  }
+
+  Future<List<RepairRequest>> repairSummaries() async {
+    final rows = await repairs();
+    try {
+      return rows.map(RepairRequest.fromJson).toList();
+    } on FormatException {
+      throw const ApiException('Daftar reparasi dari server tidak sesuai.');
+    }
+  }
+
+  Future<RepairDetail> repairDetail(int id) =>
+      _repairDetail('repairs/$id/', expectedId: id);
+
+  Future<RepairDetail> createRepair({
+    required String category,
+    required String itemName,
+    required String description,
+    required RegisteredRepairPartner partner,
+    required String idempotencyKey,
+  }) => _repairDetail(
+    'repairs/',
+    body: {
+      'category': category,
+      'item_name': itemName,
+      'description': description,
+      'mitra_id': partner.id,
+    },
+    idempotencyKey: idempotencyKey,
+  );
+
+  Future<RepairDetail> editRepair(
+    int id, {
+    String? itemName,
+    String? description,
+  }) => _repairDetail(
+    'repairs/$id/',
+    method: 'PATCH',
+    expectedId: id,
+    body: {'item_name': ?itemName, 'description': ?description},
+  );
+
+  Future<RepairDetail> cancelRepair(int id) =>
+      _repairDetail('repairs/$id/cancel/', expectedId: id, body: const {});
+
+  Future<RepairDetail> transitionRepair(
+    int id, {
+    required String expectedStatus,
+    required RepairStatus target,
+    String? reason,
+  }) => _repairDetail(
+    'repairs/$id/transition/',
+    expectedId: id,
+    body: {
+      'expected_status': expectedStatus,
+      'target_status': target.key,
+      if (reason != null && reason.isNotEmpty) 'reason': reason,
+    },
+  );
+
+  Future<RepairDetail> _repairDetail(
+    String path, {
+    int? expectedId,
+    String? method,
+    ApiJson? body,
+    String? idempotencyKey,
+  }) async {
+    final json = await _request(
+      path,
+      method: method,
+      body: body,
+      idempotencyKey: idempotencyKey,
+      csrfToken: body == null ? null : _csrfToken,
+      repairErrors: true,
+    );
+    try {
+      final detail = RepairDetail.fromJson(json);
+      if (expectedId != null && detail.request.id != expectedId) {
+        throw const FormatException('Repair ID mismatch');
+      }
+      return detail;
+    } on FormatException {
+      throw const ApiException('Detail reparasi dari server tidak sesuai.');
+    }
   }
 
   Future<ApiJson> partner(int id) => _request('mitra/$id/');
@@ -163,6 +259,7 @@ class BenerinApi {
       throw const ApiException('Tunggu proses akun yang sedang berjalan.');
     }
     _changingSession = true;
+    _sessionVersion++;
   }
 
   Future<ApiJson> _request(
@@ -171,6 +268,8 @@ class BenerinApi {
     ApiJson? body,
     Map<String, String>? query,
     String? csrfToken,
+    String? idempotencyKey,
+    bool repairErrors = false,
   }) async {
     if ((!_baseUri.isScheme('https') && !_baseUri.isScheme('http')) ||
         _baseUri.host.isEmpty) {
@@ -179,12 +278,17 @@ class BenerinApi {
     final uri = _baseUri
         .resolve('/api/v1/$path')
         .replace(queryParameters: query);
+    final session = _sessionVersion;
 
     try {
       final request = await _client.openUrl(
         method ?? (body == null ? 'GET' : 'POST'),
         uri,
       );
+      if (session != _sessionVersion) {
+        request.abort();
+        throw const ApiException('Sesi akun berubah. Coba lagi.');
+      }
       request.followRedirects = false;
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       request.cookies.addAll(_cookies.values);
@@ -192,6 +296,9 @@ class BenerinApi {
       if (csrfToken != null) {
         request.headers.set('X-CSRFToken', csrfToken);
         request.headers.set('Referer', uri.toString());
+      }
+      if (idempotencyKey != null) {
+        request.headers.set('Idempotency-Key', idempotencyKey);
       }
 
       if (body != null) {
@@ -203,6 +310,9 @@ class BenerinApi {
 
       final response = await request.close().timeout(_timeout);
       final text = await utf8.decoder.bind(response).join().timeout(_timeout);
+      if (session != _sessionVersion) {
+        throw const ApiException('Sesi akun berubah. Coba lagi.');
+      }
       for (final cookie in response.cookies) {
         if (cookie.name == 'sessionid' || cookie.name == 'csrftoken') {
           if (cookie.maxAge == 0 || cookie.value.isEmpty) {
@@ -215,6 +325,7 @@ class BenerinApi {
 
       if (response.statusCode == 204) return const {};
       if (response.statusCode != 200 && response.statusCode != 201) {
+        if (repairErrors) throw _repairError(response.statusCode, text);
         throw ApiException(
           'API mengembalikan HTTP ${response.statusCode}.',
           statusCode: response.statusCode,
@@ -228,6 +339,59 @@ class BenerinApi {
     } on FormatException {
       throw const ApiException('Respons backend bukan JSON yang valid.');
     }
+  }
+
+  static ApiException _repairError(int code, String text) {
+    ApiJson body = const {};
+    try {
+      final payload = jsonDecode(text);
+      if (payload is ApiJson) body = payload;
+    } on FormatException {
+      // Proxies can send HTML; only known JSON field messages are displayed.
+    }
+    final detail = body['detail'];
+    final needsSignIn =
+        code == 401 ||
+        (code == 403 &&
+            detail is String &&
+            (detail.contains('Authentication credentials') ||
+                detail.startsWith('CSRF Failed')));
+    final errors = <String, String>{};
+    if (code == 400) {
+      for (final key in [
+        'category',
+        'item_name',
+        'description',
+        'mitra_id',
+        'reason',
+      ]) {
+        final value = body[key];
+        final message = value is List && value.isNotEmpty ? value.first : value;
+        if (message is String && message.length <= 200) {
+          errors[key] = switch (key) {
+            'reason' => 'Isi alasan yang valid (maksimal 2.000 karakter).',
+            'mitra_id' => 'Mitra tidak tersedia. Pilih mitra aktif.',
+            'category' => 'Pilih kategori reparasi yang tersedia.',
+            'item_name' => 'Isi nama barang (maksimal 150 karakter).',
+            _ => 'Jelaskan kerusakan barang.',
+          };
+        }
+      }
+    }
+    return ApiException(
+      needsSignIn
+          ? 'Sesi perlu diperbarui. Masuk kembali.'
+          : switch (code) {
+              400 => 'Periksa kembali data reparasi.',
+              403 => 'Akun ini tidak diizinkan mengakses reparasi tersebut.',
+              404 => 'Reparasi tidak ditemukan atau tidak dapat diakses.',
+              409 => 'Permintaan berubah atau belum bisa disimpan. Muat ulang detail.',
+              _ => 'Layanan reparasi belum dapat merespons. Coba lagi.',
+            },
+      statusCode: code,
+      fieldErrors: errors,
+      needsSignIn: needsSignIn,
+    );
   }
 
   static ApiJson _object(Object? value) {

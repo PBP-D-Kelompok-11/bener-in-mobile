@@ -1,31 +1,63 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_spacing.dart';
+
 class ModulePage extends StatelessWidget {
   const ModulePage({
     super.key,
-    required this.title,
-    required this.description,
+    this.title,
+    this.description,
     this.children = const [],
   });
 
-  final String title;
-  final String description;
+  final String? title;
+  final String? description;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final title = this.title;
+    final description = this.description;
 
     return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          Text(title, style: textTheme.headlineSmall),
-          const SizedBox(height: 8),
-          Text(description, style: textTheme.bodyLarge),
-          if (children.isNotEmpty) const SizedBox(height: 24),
-          ...children,
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) => Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: ListView(
+              primary: false,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: EdgeInsets.fromLTRB(
+                constraints.maxWidth < 360 ? AppSpacing.lg : AppSpacing.page,
+                AppSpacing.section,
+                constraints.maxWidth < 360 ? AppSpacing.lg : AppSpacing.page,
+                AppSpacing.xl,
+              ),
+              children: [
+                if (title != null)
+                  Semantics(
+                    header: true,
+                    child: Text(title, style: theme.textTheme.headlineSmall),
+                  ),
+                if (title != null && description != null)
+                  const SizedBox(height: AppSpacing.sm),
+                if (description != null)
+                  Text(
+                    description,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                if (children.isNotEmpty &&
+                    (title != null || description != null))
+                  const SizedBox(height: AppSpacing.section),
+                ...children,
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
