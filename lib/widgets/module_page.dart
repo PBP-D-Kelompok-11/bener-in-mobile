@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_spacing.dart';
+
 class ModulePage extends StatelessWidget {
   const ModulePage({
     super.key,
@@ -14,18 +16,40 @@ class ModulePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
 
     return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          Text(title, style: textTheme.headlineSmall),
-          const SizedBox(height: 8),
-          Text(description, style: textTheme.bodyLarge),
-          if (children.isNotEmpty) const SizedBox(height: 24),
-          ...children,
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) => Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                constraints.maxWidth < 360 ? AppSpacing.lg : AppSpacing.page,
+                AppSpacing.section,
+                constraints.maxWidth < 360 ? AppSpacing.lg : AppSpacing.page,
+                AppSpacing.xl,
+              ),
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(title, style: theme.textTheme.headlineSmall),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  description,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                if (children.isNotEmpty)
+                  const SizedBox(height: AppSpacing.section),
+                ...children,
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

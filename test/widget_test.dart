@@ -63,6 +63,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TextFormField), findsNWidgets(2));
   });
+
+  testWidgets('five destinations and account remain usable with large text', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(BenerinApp(api: _FixtureApi()));
+    await tester.pumpAndSettle();
+
+    const destinations = ['Akun', 'Reparasi', 'Mitra', 'Jelajahi', 'Impact'];
+    for (final label in destinations) {
+      final control = find.ancestor(
+        of: find.text(label),
+        matching: find.byWidgetPredicate((widget) => widget is TextButton),
+      );
+      expect(control, findsOneWidget);
+      expect(tester.getSize(control).height, greaterThanOrEqualTo(48));
+      final labelContext = tester.element(find.text(label));
+      expect(MediaQuery.textScalerOf(labelContext).scale(12), 24);
+    }
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Akun'));
+    await tester.pumpAndSettle();
+    expect(find.text('Autentikasi & Profil'), findsOneWidget);
+    final formScroll = find.byType(Scrollable).first;
+    final username = find.byWidgetPredicate(
+      (widget) =>
+          widget is TextField && widget.decoration?.labelText == 'Username',
+    );
+    final password = find.byWidgetPredicate(
+      (widget) =>
+          widget is TextField && widget.decoration?.labelText == 'Kata sandi',
+    );
+    await tester.scrollUntilVisible(username, 100, scrollable: formScroll);
+    await tester.enterText(username, 'customer-uji');
+    await tester.scrollUntilVisible(password, 100, scrollable: formScroll);
+    await tester.enterText(password, 'sandi-uji');
+    final submit = find.widgetWithText(FilledButton, 'Masuk');
+    await tester.scrollUntilVisible(submit, 100, scrollable: formScroll);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('Customer Uji · Customer'), findsOneWidget);
+
+    await tester.tap(find.text('Reparasi'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Selesai'), 100);
+    expect(find.text('Ponsel Uji'), findsOneWidget);
+    expect(find.text('Selesai'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class _FixtureApi extends BenerinApi {
@@ -102,42 +155,18 @@ class _FixtureApi extends BenerinApi {
     },
   ];
 
-    @override
+  @override
   Future<ApiJson> impact() async => {
     'saved_count': 1,
-    'current_badge': {
-      'name': 'Mulai Bener',
-      'min': 1,
-      'unlocked': true,
-    },
-    'next_badge': {
-      'name': 'Makin Bener',
-      'min': 5,
-      'unlocked': false,
-    },
+    'current_badge': {'name': 'Mulai Bener', 'min': 1, 'unlocked': true},
+    'next_badge': {'name': 'Makin Bener', 'min': 5, 'unlocked': false},
     'progress_percent': 20,
     'remaining': 4,
     'badges': [
-      {
-        'name': 'Mulai Bener',
-        'min': 1,
-        'unlocked': true,
-      },
-      {
-        'name': 'Makin Bener',
-        'min': 5,
-        'unlocked': false,
-      },
-      {
-        'name': 'Paham Bener',
-        'min': 10,
-        'unlocked': false,
-      },
-      {
-        'name': 'Bener Banget',
-        'min': 25,
-        'unlocked': false,
-      },
+      {'name': 'Mulai Bener', 'min': 1, 'unlocked': true},
+      {'name': 'Makin Bener', 'min': 5, 'unlocked': false},
+      {'name': 'Paham Bener', 'min': 10, 'unlocked': false},
+      {'name': 'Bener Banget', 'min': 25, 'unlocked': false},
     ],
   };
 }

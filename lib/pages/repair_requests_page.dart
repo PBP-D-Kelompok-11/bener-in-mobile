@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../data/benerin_api.dart';
+import '../theme/app_spacing.dart';
 import '../widgets/api_panel.dart';
 import '../widgets/module_page.dart';
+import '../widgets/repair_status_badge.dart';
 
 class RepairRequestsPage extends StatelessWidget {
   const RepairRequestsPage({
@@ -25,20 +27,34 @@ class RepairRequestsPage extends StatelessWidget {
         if (signedIn)
           ApiPanel<List<ApiJson>>(
             load: api.repairs,
-            builder: (repairs) => repairs.isEmpty
-                ? const Text('Belum ada permintaan reparasi.')
-                : Column(
-                    children: [
-                      for (final repair in repairs)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text('${repair['item_name']}'),
-                          subtitle: Text(
-                            '${repair['mitra_name']} · ${repair['status']}',
+            isEmpty: (repairs) => repairs.isEmpty,
+            emptyMessage: 'Belum ada permintaan reparasi.',
+            builder: (repairs) => Column(
+              spacing: AppSpacing.md,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final repair in repairs)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Column(
+                        spacing: AppSpacing.sm,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${repair['item_name']}',
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
-                        ),
-                    ],
+                          Text('${repair['mitra_name']}'),
+                          RepairStatusBadge(
+                            status: repair['status']?.toString(),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
+              ],
+            ),
           ),
       ],
     );

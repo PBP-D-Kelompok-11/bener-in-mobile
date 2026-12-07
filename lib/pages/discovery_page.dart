@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../data/benerin_api.dart';
+import '../theme/app_spacing.dart';
 import '../widgets/api_panel.dart';
 import '../widgets/module_page.dart';
+import '../widgets/repair_category_icon.dart';
 
 class DiscoveryPage extends StatelessWidget {
   const DiscoveryPage({
@@ -22,22 +24,25 @@ class DiscoveryPage extends StatelessWidget {
       children: [
         ApiPanel<List<ApiJson>>(
           load: api.nearby,
-          builder: (partners) => partners.isEmpty
-              ? const Text('Belum ada mitra yang ditemukan di area ini.')
-              : Column(
-                  children: [
-                    for (final partner in partners)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text('${partner['name']}'),
-                        subtitle: Text(
-                          '${partner['address']} · ${partner['distance_km']} km',
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => onPartnerSelected(partner['id'] as int),
-                      ),
-                  ],
+          isEmpty: (partners) => partners.isEmpty,
+          emptyMessage: 'Belum ada mitra yang ditemukan di area ini.',
+          builder: (partners) => Column(
+            spacing: AppSpacing.md,
+            children: [
+              for (final partner in partners)
+                Card(
+                  child: ListTile(
+                    leading: RepairCategoryIcon(services: partner['layanan']),
+                    title: Text('${partner['name']}'),
+                    subtitle: Text(
+                      '${partner['address']} · ${partner['distance_km']} km',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => onPartnerSelected(partner['id'] as int),
+                  ),
                 ),
+            ],
+          ),
         ),
       ],
     );

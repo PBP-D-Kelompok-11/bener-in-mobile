@@ -1,12 +1,22 @@
 import 'package:flutter/material.dart';
 
 import '../data/benerin_api.dart';
+import '../theme/app_spacing.dart';
+import 'module_state.dart';
 
 class ApiPanel<T> extends StatefulWidget {
-  const ApiPanel({super.key, required this.load, required this.builder});
+  const ApiPanel({
+    super.key,
+    required this.load,
+    required this.builder,
+    this.isEmpty,
+    this.emptyMessage = 'Belum ada data.',
+  });
 
   final Future<T> Function() load;
   final Widget Function(T) builder;
+  final bool Function(T)? isEmpty;
+  final String emptyMessage;
 
   @override
   State<ApiPanel<T>> createState() => _ApiPanelState<T>();
@@ -21,27 +31,52 @@ class _ApiPanelState<T> extends State<ApiPanel<T>> {
       future: _result,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const LinearProgressIndicator();
+          return Semantics(
+            liveRegion: true,
+            child: const Card(
+              child: Padding(
+                padding: EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Memuat data…'),
+                    SizedBox(height: AppSpacing.md),
+                    LinearProgressIndicator(),
+                  ],
+                ),
+              ),
+            ),
+          );
         }
 
         final error = snapshot.error;
         if (error != null) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                error is ApiException
-                    ? error.message
-                    : 'Data dari backend belum bisa dimuat.',
-              ),
-              TextButton(
-                onPressed: () => setState(() => _result = widget.load()),
-                child: const Text('Coba lagi'),
-              ),
-            ],
+          return ModuleState(
+            icon: Icons.error_outline,
+            message: error is ApiException
+                ? error.message
+                : 'Data dari backend belum bisa dimuat.',
+            isError: true,
+            action: OutlinedButton.icon(
+              onPressed: () {
+                final result = widget.load();
+                setState(() {
+                  _result = result;
+                });
+              },
+              icon: const Icon(Icons.refresh),
+              label: const Text('Coba lagi'),
+            ),
           );
         }
-        return widget.builder(snapshot.data as T);
+        final data = snapshot.data as T;
+        if (widget.isEmpty?.call(data) ?? false) {
+          return ModuleState(
+            icon: Icons.inbox_outlined,
+            message: widget.emptyMessage,
+          );
+        }
+        return widget.builder(data);
       },
     );
   }

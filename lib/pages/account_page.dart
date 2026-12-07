@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../data/benerin_api.dart';
+import '../theme/app_spacing.dart';
 import '../widgets/module_page.dart';
+import '../widgets/module_state.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({
@@ -72,31 +74,51 @@ class _AccountPageState extends State<AccountPage> {
           : '${account.name} · ${account.role == 'customer' ? 'Customer' : 'Mitra Reparasi'}',
       children: [
         if (account == null)
-          Form(
-            key: _form,
-            child: Column(
-              children: [
-                TextFormField(
-                  controller: _username,
-                  decoration: const InputDecoration(labelText: 'Username'),
-                  textInputAction: TextInputAction.next,
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Masukkan username.'
-                      : null,
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Form(
+                key: _form,
+                child: Column(
+                  children: [
+                    TextFormField(
+                      controller: _username,
+                      decoration: const InputDecoration(labelText: 'Username'),
+                      textInputAction: TextInputAction.next,
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                          ? 'Masukkan username.'
+                          : null,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    TextFormField(
+                      controller: _password,
+                      decoration: const InputDecoration(
+                        labelText: 'Kata sandi',
+                      ),
+                      obscureText: true,
+                      validator: (value) => value == null || value.isEmpty
+                          ? 'Masukkan kata sandi.'
+                          : null,
+                    ),
+                  ],
                 ),
-                TextFormField(
-                  controller: _password,
-                  decoration: const InputDecoration(labelText: 'Kata sandi'),
-                  obscureText: true,
-                  validator: (value) => value == null || value.isEmpty
-                      ? 'Masukkan kata sandi.'
-                      : null,
-                ),
-                const SizedBox(height: 16),
-              ],
+              ),
             ),
           ),
-        if (_error != null) Text(_error!),
+        if (_error != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          ModuleState(
+            icon: Icons.error_outline,
+            message: _error!,
+            isError: true,
+          ),
+        ],
+        if (account == null) const SizedBox(height: AppSpacing.lg),
+        if (_busy) ...[
+          const LinearProgressIndicator(semanticsLabel: 'Memproses akun'),
+          const SizedBox(height: AppSpacing.sm),
+        ],
         FilledButton(
           onPressed: _busy ? null : _submit,
           child: Text(account == null ? 'Masuk' : 'Keluar'),
