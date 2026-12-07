@@ -209,10 +209,14 @@ class _CategoryGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final labelStyle = Theme.of(context).textTheme.labelLarge!;
+    final largeLabels =
+        MediaQuery.textScalerOf(context).scale(labelStyle.fontSize!) > 18;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = (constraints.maxWidth - AppSpacing.sm) / 2;
+        final width = largeLabels
+            ? constraints.maxWidth
+            : (constraints.maxWidth - AppSpacing.sm) / 2;
         return Wrap(
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
@@ -238,7 +242,7 @@ class _CategoryGrid extends StatelessWidget {
                         Expanded(
                           child: Text(
                             repairCategoryLabels[category]!,
-                            style: textTheme.labelLarge,
+                            style: labelStyle,
                           ),
                         ),
                       ],

@@ -273,6 +273,14 @@ void main() {
       final context = tester.element(find.text(label));
       expect(MediaQuery.textScalerOf(context).scale(12), 24);
     }
+    final gadget = find.text('Gadget');
+    final electronics = find.text('Elektronik');
+    await tester.scrollUntilVisible(electronics, 150);
+    expect(tester.getTopLeft(electronics).dx, tester.getTopLeft(gadget).dx);
+    expect(
+      tester.getTopLeft(electronics).dy,
+      greaterThan(tester.getTopLeft(gadget).dy),
+    );
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Akun'));
     await tester.pumpAndSettle();
