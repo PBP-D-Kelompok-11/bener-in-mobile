@@ -92,3 +92,13 @@ The current app opens Beranda. Jelajahi shows the registered-partner list and a 
 ## Asset provenance
 
 Space Grotesk 2.0.0 is from Florian Karsten's official release. The original SIL Open Font License 1.1 is shipped in `assets/fonts/OFL.txt`. The wordmark and leaf belong to the bener.in group. The leaf is adapted from `templates/base.html` in Django for the app bar and Android launcher. The four category images in `assets/brand/categories/` derive from the group's SVG symbols in `templates/index.html`. The launcher uses Android adaptive resources plus all five existing legacy densities. [Space Grotesk release and license](https://github.com/floriankarsten/space-grotesk/releases/tag/2.0.0)
+
+## Soft Editorial repair patterns
+
+Use immersive headers for Repair Detail and the Mitra overview. A solid Deep Forest surface carries the actual item or task context. The overlapping card stays in normal layout flow with a forest backdrop behind its upper portion, so the surface grows with text without fixed positioning. Keep shadows soft and local to the overlapping surface.
+
+The pill action bar uses the shared FilledButton theme and the system safe area. Submission and editing actions remain above the keyboard, with the form scrolling separately. Detail has a primary action only when it has a useful server-authorized action. Destructive decisions use an explicit confirmation dialog.
+
+The stage legend highlights the current successful lifecycle stage and only marks other stages if a recorded event establishes them. It shows no completion percentage. The vertical timeline presents stored events from newest to oldest with status text, icons, date, actor and reason when available. Terminal unsuccessful outcomes use their dedicated status rather than the successful stages.
+
+Category labels, stage labels and filters wrap or flow on narrow screens. Preserve text scaling and use standard Material focus and navigation transitions. Keep the layered composition off unrelated module screens unless the owner needs it.
