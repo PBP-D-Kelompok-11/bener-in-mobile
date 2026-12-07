@@ -10,6 +10,7 @@ class ApiPanel<T> extends StatefulWidget {
     required this.load,
     required this.builder,
     this.isEmpty,
+    this.errorAction,
     this.emptyMessage = 'Belum ada data.',
   }) : assert(load != null),
        future = null,
@@ -21,6 +22,7 @@ class ApiPanel<T> extends StatefulWidget {
     required this.onRetry,
     required this.builder,
     this.isEmpty,
+    this.errorAction,
     this.emptyMessage = 'Belum ada data.',
   }) : assert(future != null && onRetry != null),
        load = null;
@@ -30,6 +32,7 @@ class ApiPanel<T> extends StatefulWidget {
   final VoidCallback? onRetry;
   final Widget Function(T) builder;
   final bool Function(T)? isEmpty;
+  final Widget? Function(ApiException)? errorAction;
   final String emptyMessage;
 
   @override
@@ -71,18 +74,22 @@ class _ApiPanelState<T> extends State<ApiPanel<T>> {
                 ? error.message
                 : 'Data dari backend belum bisa dimuat.',
             isError: true,
-            action: OutlinedButton.icon(
-              onPressed:
-                  widget.onRetry ??
-                  () {
-                    final result = widget.load!();
-                    setState(() {
-                      _result = result;
-                    });
-                  },
-              icon: const Icon(Icons.refresh),
-              label: const Text('Coba lagi'),
-            ),
+            action:
+                (error is ApiException
+                    ? widget.errorAction?.call(error)
+                    : null) ??
+                OutlinedButton.icon(
+                  onPressed:
+                      widget.onRetry ??
+                      () {
+                        final result = widget.load!();
+                        setState(() {
+                          _result = result;
+                        });
+                      },
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Coba lagi'),
+                ),
           );
         }
         final data = snapshot.data as T;

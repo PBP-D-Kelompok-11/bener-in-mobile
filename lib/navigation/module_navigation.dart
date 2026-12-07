@@ -4,10 +4,13 @@ import 'dart:ui' show SemanticsRole;
 import 'package:flutter/material.dart';
 
 import '../data/benerin_api.dart';
+import '../models/repair.dart';
 import '../pages/account_page.dart';
 import '../pages/discovery_page.dart';
 import '../pages/home_page.dart';
 import '../pages/partner_page.dart';
+import '../pages/repair_detail_page.dart';
+import '../pages/repair_form_page.dart';
 import '../pages/repair_requests_page.dart';
 import '../pages/review_impact_page.dart';
 import '../theme/app_spacing.dart';
@@ -52,7 +55,8 @@ class _ModuleNavigationState extends State<ModuleNavigation> {
   var _session = 0;
   ApiAccount? _account;
   _Module? _afterLogin;
-  Future<List<ApiJson>>? _repairs;
+  Future<List<RepairRequest>>? _repairs;
+  RegisteredRepairPartner? _pendingPartner;
 
   bool get _isMitra => _account?.role == 'mitra';
   List<_Module> get _modules => _isMitra ? _mitraModules : _Module.values;
@@ -69,6 +73,7 @@ class _ModuleNavigationState extends State<ModuleNavigation> {
     setState(() {
       _selected = module;
       _afterLogin = afterLogin;
+      if (module != _Module.account) _pendingPartner = null;
       _visited.add(module);
     });
   }
@@ -76,6 +81,7 @@ class _ModuleNavigationState extends State<ModuleNavigation> {
   void _accountChanged(ApiAccount? account) {
     if (!mounted) return;
     FocusManager.instance.primaryFocus?.unfocus();
+    final pendingPartner = _pendingPartner;
     setState(() {
       _account = account;
       final target = _afterLogin;
@@ -83,38 +89,134 @@ class _ModuleNavigationState extends State<ModuleNavigation> {
           ? target
           : _Module.home;
       _afterLogin = null;
+      _pendingPartner = null;
       // Discard retained data and requests whenever the signed-in identity changes.
       _session++;
       _repairs = null;
       _visited = {_selected};
     });
+    if (account?.role == 'customer' && pendingPartner != null) {
+      final session = _session;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && session == _session) _openSubmission(pendingPartner);
+      });
+    }
   }
 
-  void _retryRepairs() {
+  Future<void> _retryRepairs() async {
     if (_account == null) return;
     final result = _fetchRepairs();
     setState(() {
       _repairs = result;
     });
+    try {
+      await result;
+    } on ApiException {
+      // The list panel displays the failure; mutations keep their own result.
+    }
   }
 
-  Future<List<ApiJson>> _fetchRepairs() {
-    final result = _api.repairs();
+  Future<List<RepairRequest>> _fetchRepairs() {
+    final result = _api.repairSummaries();
     // Beranda's preview can be below the fold when the request completes.
     // The original Future still delivers its error to either panel.
     unawaited(result.then<void>((_) {}, onError: (Object _, StackTrace _) {}));
     return result;
   }
 
-  void _openPartner(int id) {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+  Future<void> _openPartner(int id, {bool allowSubmission = true}) async {
+    if (id <= 0) return;
+    final session = _session;
+    final selected = await Navigator.of(context).push<RegisteredRepairPartner>(
+      MaterialPageRoute<RegisteredRepairPartner>(
         builder: (context) => Scaffold(
           appBar: AppBar(title: const Text('Profil Mitra')),
-          body: PartnerPage(api: _api, partnerId: id),
+          body: PartnerPage(
+            api: _api,
+            partnerId: id,
+            onApplyRepair:
+                allowSubmission &&
+                    (_account == null || _account?.role == 'customer')
+                ? (partner) => Navigator.pop(context, partner)
+                : null,
+          ),
         ),
       ),
     );
+    if (!mounted || session != _session || selected == null) return;
+    if (_account == null) {
+      _pendingPartner = selected;
+      _select(_Module.account, afterLogin: _Module.repairs);
+    } else if (_account?.role == 'customer') {
+      await _openSubmission(selected);
+    }
+  }
+
+  Future<void> _openSubmission(RegisteredRepairPartner partner) async {
+    if (_account?.role != 'customer') return;
+    final session = _session;
+    var created = false;
+    final detail = await Navigator.of(context).push<RepairDetail>(
+      MaterialPageRoute(
+        builder: (context) => RepairFormPage(
+          api: _api,
+          partner: partner,
+          onRefresh: _retryRepairs,
+          onSignIn: _renewRepairSession,
+          onCreated: () => created = true,
+        ),
+      ),
+    );
+    if (!mounted || session != _session || !created) return;
+    _select(_Module.repairs);
+    if (detail != null) _openRepairDetail(detail.request.id, initial: detail);
+  }
+
+  void _openRepairDetail(int id, {RepairDetail? initial}) {
+    if (id <= 0 || _account == null) return;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) => RepairDetailPage(
+          api: _api,
+          id: id,
+          isMitra: _isMitra,
+          initial: initial,
+          onRefresh: _retryRepairs,
+          onSignIn: _renewRepairSession,
+          onPartner: (partnerId) =>
+              _openPartner(partnerId, allowSubmission: false),
+        ),
+      ),
+    );
+  }
+
+  Future<bool> _renewRepairSession() async {
+    final previous = _account;
+    final account = await Navigator.of(context).push<ApiAccount>(
+      MaterialPageRoute(
+        builder: (context) => Scaffold(
+          appBar: AppBar(title: const Text('Perbarui sesi')),
+          body: AccountPage(
+            api: _api,
+            account: null,
+            onAccountChanged: (account) {
+              if (context.mounted && account != null) {
+                Navigator.pop(context, account);
+              }
+            },
+          ),
+        ),
+      ),
+    );
+    if (!mounted || account == null) return false;
+    if (previous?.id != null &&
+        previous?.id == account.id &&
+        previous?.role == account.role) {
+      return true;
+    }
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    _accountChanged(account);
+    return false;
   }
 
   Widget _signInGate(_Module module) {
@@ -147,6 +249,7 @@ class _ModuleNavigationState extends State<ModuleNavigation> {
             ? _select(_Module.account, afterLogin: _Module.repairs)
             : _select(_Module.repairs),
         onAccount: () => _select(_Module.account),
+        onRepairDetail: _openRepairDetail,
       ),
       _Module.discovery => DiscoveryPage(
         api: _api,
@@ -157,8 +260,11 @@ class _ModuleNavigationState extends State<ModuleNavigation> {
             ? _signInGate(_Module.repairs)
             : RepairRequestsPage(
                 repairs: _repairs!,
-                onRetry: _retryRepairs,
+                onRefresh: _retryRepairs,
+                onSignIn: _renewRepairSession,
                 isMitra: _isMitra,
+                onDetail: _openRepairDetail,
+                onApply: () => _select(_Module.discovery),
               ),
       _Module.impact =>
         _account?.role == 'customer'

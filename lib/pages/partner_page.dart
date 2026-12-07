@@ -1,16 +1,32 @@
 import 'package:flutter/material.dart';
 
 import '../data/benerin_api.dart';
+import '../models/repair.dart';
 import '../theme/app_spacing.dart';
 import '../widgets/api_panel.dart';
 import '../widgets/module_page.dart';
 import '../widgets/repair_category_icon.dart';
 
 class PartnerPage extends StatelessWidget {
-  const PartnerPage({super.key, required this.api, required this.partnerId});
+  const PartnerPage({
+    super.key,
+    required this.api,
+    required this.partnerId,
+    this.onApplyRepair,
+  });
 
   final BenerinApi api;
   final int partnerId;
+  final ValueChanged<RegisteredRepairPartner>? onApplyRepair;
+
+  RegisteredRepairPartner? _registeredPartner(ApiJson partner) {
+    if (onApplyRepair == null) return null;
+    try {
+      return RegisteredRepairPartner.fromDetail(partner, partnerId);
+    } on FormatException {
+      return null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +37,7 @@ class PartnerPage extends StatelessWidget {
           key: ValueKey(partnerId),
           load: () => api.partner(partnerId),
           builder: (partner) {
+            final registered = _registeredPartner(partner);
             final services = repairServices(partner['layanan']);
             final phone = switch (partner['phone']) {
               final String number when number.trim().isNotEmpty => number,
@@ -40,6 +57,14 @@ class PartnerPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
+                if (registered != null) ...[
+                  FilledButton.icon(
+                    onPressed: () => onApplyRepair!(registered),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Ajukan reparasi'),
+                  ),
+                  const SizedBox(height: AppSpacing.section),
+                ],
                 if (services.isNotEmpty) ...[
                   Text('Layanan reparasi', style: theme.textTheme.titleLarge),
                   const SizedBox(height: AppSpacing.sm),

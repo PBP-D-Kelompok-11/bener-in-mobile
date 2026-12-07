@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/benerin_api.dart';
+import '../models/repair.dart';
 import '../theme/app_spacing.dart';
 import '../widgets/api_panel.dart';
 import '../widgets/module_page.dart';
@@ -16,14 +17,16 @@ class HomePage extends StatelessWidget {
     required this.onExplore,
     required this.onRepairs,
     required this.onAccount,
+    required this.onRepairDetail,
   });
 
   final ApiAccount? account;
-  final Future<List<ApiJson>>? repairs;
+  final Future<List<RepairRequest>>? repairs;
   final VoidCallback onRetry;
   final VoidCallback onExplore;
   final VoidCallback onRepairs;
   final VoidCallback onAccount;
+  final ValueChanged<int> onRepairDetail;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +61,7 @@ class HomePage extends StatelessWidget {
             ),
           )
         else ...[
-          ApiPanel<List<ApiJson>>.fromFuture(
+          ApiPanel<List<RepairRequest>>.fromFuture(
             future: repairs,
             onRetry: onRetry,
             isEmpty: (items) => items.isEmpty,
@@ -66,20 +69,26 @@ class HomePage extends StatelessWidget {
                 ? 'Belum ada permintaan yang ditugaskan kepadamu.'
                 : 'Belum ada permintaan reparasi untuk akunmu.',
             builder: (items) {
-              final active = items.where(isActiveRepair);
+              final active = items.where((item) => item.status.active);
               final recent = [
                 if (isMitra)
-                  ...active.where((item) => item['status'] == 'pending'),
+                  ...active.where(
+                    (item) => item.status == RepairStatus.pending,
+                  ),
                 ...active.where(
-                  (item) => !isMitra || item['status'] != 'pending',
+                  (item) => !isMitra || item.status != RepairStatus.pending,
                 ),
-                ...items.where((item) => !isActiveRepair(item)),
+                ...items.where((item) => !item.status.active),
               ].take(2);
               return Column(
                 spacing: AppSpacing.sm,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final item in recent) RepairSummaryCard(repair: item),
+                  for (final item in recent)
+                    RepairSummaryCard(
+                      repair: item,
+                      onTap: () => onRepairDetail(item.id),
+                    ),
                 ],
               );
             },
@@ -87,9 +96,18 @@ class HomePage extends StatelessWidget {
           if (!isMitra)
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: onRepairs,
-                child: const Text('Lihat daftar reparasi'),
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                children: [
+                  TextButton(
+                    onPressed: onRepairs,
+                    child: const Text('Lihat daftar reparasi'),
+                  ),
+                  TextButton(
+                    onPressed: onExplore,
+                    child: const Text('Ajukan reparasi'),
+                  ),
+                ],
               ),
             ),
         ],
