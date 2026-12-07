@@ -42,7 +42,7 @@ class _RepairDetailPageState extends State<RepairDetailPage> {
       : Future.value(widget.initial);
   bool _actionOpen = false;
 
-  Future<void> _reload() async {
+  Future<void> _reload({bool refreshOverviewOnError = false}) async {
     if (!mounted) return;
     final result = widget.api.repairDetail(widget.id);
     setState(() {
@@ -52,6 +52,10 @@ class _RepairDetailPageState extends State<RepairDetailPage> {
       await result;
     } on ApiException {
       // FutureBuilder presents the error and a manual retry.
+      if (!refreshOverviewOnError) return;
+    }
+    if (mounted && identical(_result, result)) {
+      await widget.onRefresh();
     }
   }
 
@@ -65,8 +69,7 @@ class _RepairDetailPageState extends State<RepairDetailPage> {
   }
 
   void _conflict() {
-    unawaited(_reload());
-    unawaited(widget.onRefresh());
+    unawaited(_reload(refreshOverviewOnError: true));
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(

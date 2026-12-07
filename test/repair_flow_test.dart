@@ -193,6 +193,34 @@ void main() {
   );
 
   testWidgets(
+    'reloading detail after a web transition refreshes Beranda and Reparasi',
+    (tester) async {
+      final api = _RepairFixture();
+      await tester.pumpWidget(BenerinApp(api: api));
+      await _tap(tester, 'Akun');
+      await _login(tester);
+      await _tap(tester, 'Ponsel QA');
+      expect(find.text('Edit permintaan'), findsOneWidget);
+      expect(api.listCalls, 1);
+
+      api.status = 'accepted';
+      await tester.tap(find.byTooltip('Muat ulang detail'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mitra sudah menerima permintaan ini.'), findsOneWidget);
+      expect(find.text('Edit permintaan'), findsNothing);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Ponsel QA'), 140);
+      expect(find.text('Diterima'), findsOneWidget);
+      expect(find.text('Menunggu'), findsNothing);
+      await _tap(tester, 'Reparasi');
+      expect(find.text('Diterima'), findsOneWidget);
+      expect(api.listCalls, 2);
+    },
+  );
+
+  testWidgets(
     'Mitra confirms acceptance, starts work and completes the request',
     (tester) async {
       final api = _RepairFixture()..role = 'mitra';
