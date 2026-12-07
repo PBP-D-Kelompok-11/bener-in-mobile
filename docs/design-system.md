@@ -43,7 +43,7 @@ Space Grotesk is bundled with Regular 400, Medium 500 and Bold 700. Use the Mate
 - Use `FilledButton` for the main action, `OutlinedButton` for a secondary or retry action, and `TextButton` for low-emphasis actions. Let the Material theme provide shape, state styling and minimum size.
 - Use labeled `TextFormField` widgets with an inline field error and an explicit focused border. Use `ModuleState` for a request-level error and keep the existing submit handler.
 - Use `Card` with `ListTile` for selectable rows. Use a padded single-level card for grouped details and static repair rows. Preserve the category illustration where a registered business already provides a supported service category. The generic storefront icon covers the other categories.
-- The shell owns the bener.in app bar and the Akun, Reparasi, Mitra, Jelajahi and Impact destinations in that order. It uses Material `NavigationBar` at normal widths/scales. At narrow widths or larger text, the same destinations wrap into full-size text controls so labels remain readable and operable.
+- The shell owns the bener.in app bar and the role-specific destinations described in [Mobile experience](mobile-experience.md). It uses Material `NavigationBar` at normal widths and text scales. At narrow widths or larger text, the same destinations wrap into full-size text controls. Detail routes have their own app bar and back button.
 - Wrap module content in `ModulePage` for the safe area, responsive padding, headings and scroll. Use `ApiPanel` for one request with loading, error, retry and optional empty handling. Keep a concise Indonesian empty message specific to the task. Provide a retry only when the existing operation can be called again.
 
 ```dart
@@ -87,7 +87,7 @@ Use semantic color roles and shared spacing instead of screen-level hex literals
 
 ## Reference for the later mobile Figma design
 
-The current app opens Jelajahi to a registered-partner list. A result opens Profil Mitra. Akun contains the existing login and signed-in identity summary, Reparasi the current list with status, and Impact the customer dashboard with badge progress. Start future Android frames from this shell and these content states. Include loading, retry and empty views and a large-text example. Use the existing Figma web hierarchy and the attached Moss Light reference as visual inputs. The Android Figma deliverable is pending. [Existing web design](https://www.figma.com/design/SlrTDgk61cUD1ifEvUEPfL/bener.in-%7C-Web-Design-System?node-id=44-4102)
+The current app opens Beranda. Jelajahi shows the registered-partner list and a result opens Profil Mitra. Akun contains the existing login and signed-in identity summary, Reparasi or Permintaan shows the role-scoped list, and Impact shows the customer dashboard with badge progress. Start future Android frames from this shell and these content states. Include loading, retry and empty views and a large-text example. Use the existing Figma web hierarchy and the attached Moss Light reference as visual inputs. The Android Figma deliverable is pending. [Existing web design](https://www.figma.com/design/SlrTDgk61cUD1ifEvUEPfL/bener.in-%7C-Web-Design-System?node-id=44-4102)
 
 ## Asset provenance
 
