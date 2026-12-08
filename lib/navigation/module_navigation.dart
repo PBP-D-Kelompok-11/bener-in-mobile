@@ -268,7 +268,11 @@ class _ModuleNavigationState extends State<ModuleNavigation> {
               ),
       _Module.impact =>
         _account?.role == 'customer'
-            ? ReviewImpactPage(api: _api, account: _account)
+            ? ReviewImpactPage(
+                api: _api,
+                account: _account,
+                onSignIn: _renewRepairSession,
+              )
             : _signInGate(_Module.impact),
       _Module.account => AccountPage(
         api: _api,
