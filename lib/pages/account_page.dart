@@ -4,6 +4,7 @@ import '../data/benerin_api.dart';
 import '../theme/app_spacing.dart';
 import '../widgets/module_page.dart';
 import '../widgets/module_state.dart';
+import 'mitra_profile_manage_page.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({
@@ -161,7 +162,21 @@ class _AccountPageState extends State<AccountPage> {
             onPressed: _busy ? null : _submit,
             child: const Text('Masuk'),
           )
-        else
+        else ...[
+          if (account.role == 'mitra') ...[
+            FilledButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () => Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => MitraProfileManagePage(api: widget.api),
+                      ),
+                    ),
+              icon: const Icon(Icons.storefront_outlined),
+              label: const Text('Kelola Profil Usaha'),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
           Align(
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
@@ -170,6 +185,7 @@ class _AccountPageState extends State<AccountPage> {
               label: const Text('Keluar'),
             ),
           ),
+        ],
       ],
     );
   }

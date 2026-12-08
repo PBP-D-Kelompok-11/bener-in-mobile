@@ -184,6 +184,27 @@ class BenerinApi {
 
   Future<ApiJson> partner(int id) => _request('mitra/$id/');
 
+  Future<ApiJson> myMitraProfile() => _request('mitra/me/');
+
+  Future<ApiJson> updateMyMitraProfile({
+    required String name,
+    required String address,
+    required List<String> layanan,
+    required String phone,
+  }) {
+    return _request(
+      'mitra/me/',
+      method: 'PATCH',
+      body: {
+        'name': name,
+        'address': address,
+        'layanan': layanan,
+        'phone': phone,
+      },
+      csrfToken: _csrfToken,
+    );
+  }
+
   Future<List<ApiJson>> nearby() async {
     return _results(
       await _request(
