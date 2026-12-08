@@ -7,11 +7,13 @@ class ModulePage extends StatelessWidget {
     super.key,
     this.title,
     this.description,
+    this.controller,
     this.children = const [],
   });
 
   final String? title;
   final String? description;
+  final ScrollController? controller;
   final List<Widget> children;
 
   @override
@@ -27,6 +29,7 @@ class ModulePage extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
             child: ListView(
+              controller: controller,
               primary: false,
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: EdgeInsets.fromLTRB(

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../models/repair.dart';
+import '../models/registration_terms.dart';
 
 typedef ApiJson = Map<String, Object?>;
 
@@ -61,14 +62,7 @@ class BenerinApi {
         body: {'username': username, 'password': password},
         csrfToken: _string(csrf, 'csrf_token'),
       );
-      final user = _object(response['user']);
-      _csrfToken = _string(response, 'csrf_token');
-
-      return ApiAccount(
-        name: _string(user, 'nama_lengkap'),
-        role: _string(user, 'role'),
-        id: user['id'] is int ? user['id'] as int : null,
-      );
+      return _acceptSession(response);
     } on ApiException catch (error) {
       if (error.statusCode == 400) {
         throw const ApiException('Username atau kata sandi salah.');
@@ -77,6 +71,87 @@ class BenerinApi {
     } finally {
       _changingSession = false;
     }
+  }
+
+  Future<RegistrationTerms> registrationTerms() async {
+    try {
+      return RegistrationTerms.fromJson(await _request('auth/terms/'));
+    } on FormatException {
+      throw const ApiException(
+        'Syarat Penggunaan dari server tidak dapat dibaca.',
+      );
+    }
+  }
+
+  Future<List<ApiJson>> searchRegistrationAddress(String address) async {
+    return _results(
+      await _request('auth/address-search/', query: {'q': address}),
+    );
+  }
+
+  Future<ApiJson> registrationPinAddress(double lat, double lng) => _request(
+    'auth/pin-address/',
+    query: {'lat': lat.toString(), 'lng': lng.toString()},
+  );
+
+  Future<ApiJson> myProfile() => _request('auth/me/profile/');
+
+  Future<ApiJson> updateMyProfile(ApiJson changes) => _request(
+    'auth/me/profile/',
+    method: 'PATCH',
+    body: changes,
+    csrfToken: _csrfToken,
+    registrationFailureMessage: 'Profil belum dapat disimpan. Coba lagi.',
+  );
+
+  Future<void> validateRegistration(ApiJson details) async {
+    await _postRegistration(
+      'auth/register/validate/',
+      details,
+      failureMessage: 'Data pendaftaran belum dapat diperiksa. Coba lagi.',
+    );
+  }
+
+  Future<ApiAccount> register(ApiJson details, RegistrationTerms terms) async {
+    _beginSessionChange();
+    try {
+      final response = await _postRegistration(
+        'auth/register/',
+        {...details, 'accepted_terms': true, 'terms_version': terms.version},
+        failureMessage: 'Pendaftaran belum dapat dikonfirmasi. Periksa koneksi atau coba masuk dengan akunmu.',
+      );
+      return _acceptSession(response);
+    } finally {
+      _changingSession = false;
+    }
+  }
+
+  Future<ApiJson> _postRegistration(
+    String path,
+    ApiJson details, {
+    required String failureMessage,
+  }) async {
+    final csrf = await _request('auth/csrf/');
+    return _request(
+      path,
+      body: details,
+      csrfToken: _string(csrf, 'csrf_token'),
+      registrationFailureMessage: failureMessage,
+    );
+  }
+
+  ApiAccount _acceptSession(ApiJson response) {
+    final user = _object(response['user']);
+    final role = _string(user, 'role');
+    final id = user['id'];
+    if ((role != 'customer' && role != 'mitra') || id is! int || id <= 0) {
+      _cookies.clear();
+      _csrfToken = null;
+      throw const ApiException('Identitas akun dari server tidak sesuai.');
+    }
+    final name = _string(user, 'nama_lengkap');
+    _csrfToken = _string(response, 'csrf_token');
+    return ApiAccount(name: name, role: role, id: id);
   }
 
   Future<void> logout() async {
@@ -280,6 +355,7 @@ class BenerinApi {
     String? idempotencyKey,
     bool repairErrors = false,
     bool reviewErrors = false,
+    String? registrationFailureMessage,
   }) async {
     if ((!_baseUri.isScheme('https') && !_baseUri.isScheme('http')) ||
         _baseUri.host.isEmpty) {
@@ -337,6 +413,13 @@ class BenerinApi {
       if (response.statusCode != 200 && response.statusCode != 201) {
         if (repairErrors) throw _repairError(response.statusCode, text);
         if (reviewErrors) throw _reviewError(response.statusCode, text);
+        if (registrationFailureMessage != null) {
+          throw _registrationError(
+            response.statusCode,
+            text,
+            registrationFailureMessage,
+          );
+        }
         throw ApiException(
           'API mengembalikan HTTP ${response.statusCode}.',
           statusCode: response.statusCode,
@@ -350,6 +433,42 @@ class BenerinApi {
     } on FormatException {
       throw const ApiException('Respons backend bukan JSON yang valid.');
     }
+  }
+
+  static ApiException _registrationError(
+    int status,
+    String text,
+    String failureMessage,
+  ) {
+    final errors = <String, String>{};
+    if (status == 400 || status == 409) {
+      try {
+        final payload = jsonDecode(text);
+        if (payload is ApiJson) {
+          for (final entry in payload.entries) {
+            final value = entry.value;
+            final message = value is List && value.isNotEmpty
+                ? value.first
+                : value;
+            if (message is String && message.length <= 300) {
+              errors[entry.key] = message;
+            }
+          }
+        }
+      } on FormatException {
+        // An upstream server may return HTML instead of field errors.
+      }
+    }
+    return ApiException(
+      errors['non_field_errors'] ??
+          errors['terms_version'] ??
+          errors['accepted_terms'] ??
+          (status == 400 && failureMessage.startsWith('Pendaftaran')
+              ? 'Periksa kembali data pendaftaran.'
+              : failureMessage),
+      statusCode: status,
+      fieldErrors: errors,
+    );
   }
 
   static ApiException _reviewError(int code, String text) {
