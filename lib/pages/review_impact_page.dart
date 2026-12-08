@@ -2,231 +2,297 @@ import 'package:flutter/material.dart';
 
 import '../data/benerin_api.dart';
 import '../models/impact.dart';
+import '../theme/app_spacing.dart';
 import '../widgets/api_panel.dart';
 import '../widgets/module_page.dart';
+import '../widgets/module_state.dart';
+import '../widgets/review_widgets.dart';
+import 'review/my_reviews_page.dart';
 
-class ReviewImpactPage extends StatelessWidget {
+class ReviewImpactPage extends StatefulWidget {
   const ReviewImpactPage({
     super.key,
     required this.api,
     required this.account,
+    this.onSignIn,
   });
 
   final BenerinApi api;
   final ApiAccount? account;
+  final Future<bool> Function()? onSignIn;
 
-  Future<Impact> fetchImpact() async {
-    final response = await api.impact();
-    return Impact.fromJson(response);
+  @override
+  State<ReviewImpactPage> createState() => _ReviewImpactPageState();
+}
+
+class _ReviewImpactPageState extends State<ReviewImpactPage> {
+  var _revision = 0;
+
+  void _refresh() {
+    if (mounted) setState(() => _revision++);
+  }
+
+  Future<void> _openReviews() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            MyReviewsPage(api: widget.api, onSignIn: widget.onSignIn),
+      ),
+    );
+    _refresh();
   }
 
   @override
   Widget build(BuildContext context) {
-    final canView = account?.role == 'customer';
-
+    final theme = Theme.of(context);
+    final account = widget.account;
     return ModulePage(
       title: 'Review & Impact Tracker',
-      description: canView
-          ? 'Lihat dampak positif dari barang yang kamu reparasi.'
-          : 'Masuk sebagai Customer lewat tab Akun untuk melihat impact.',
       children: [
-        if (canView)
-          ApiPanel<Impact>(
-            load: fetchImpact,
-            builder: (impact) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  buildImpactCard(context, impact),
-                  const SizedBox(height: 16),
-                  buildProgressCard(context, impact),
-                  const SizedBox(height: 24),
-                  const Text(
-                    'Badge Pencapaian',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  ...impact.badges.map((badge) {
-                    return buildBadgeCard(context, badge);
-                  }),
-                ],
-              );
-            },
-          ),
-      ],
-    );
-  }
-
-  Widget buildImpactCard(BuildContext context, Impact impact) {
-    final colors = Theme.of(context).colorScheme;
-
-    return Card(
-      color: colors.primary,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            Icon(
-              Icons.eco,
-              size: 48,
-              color: colors.onPrimary,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              '${impact.savedCount}',
-              style: TextStyle(
-                fontSize: 48,
-                fontWeight: FontWeight.bold,
-                color: colors.onPrimary,
-              ),
-            ),
-            Text(
-              '${impact.savedCount} reparasi berhasil',
-              style: TextStyle(
-                fontSize: 16,
-                color: colors.onPrimary,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Terima kasih sudah memilih reparasi!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: colors.onPrimary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget buildProgressCard(
-    BuildContext context,
-    Impact impact,
-  ) {
-    final colors = Theme.of(context).colorScheme;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Badge Saat Ini',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Icon(
-                  Icons.emoji_events,
-                  size: 40,
-                  color: colors.primary,
+        if (account == null || account.role != 'customer')
+          const ModuleState(
+            icon: Icons.lock_outline,
+            message:
+                'Masuk sebagai Customer lewat tab Akun untuk melihat impact.',
+          )
+        else ...[
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Hai, ${account.name}.',
+                  style: theme.textTheme.bodyMedium,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    impact.currentBadge?.name ??
-                        'Belum ada badge',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+              ),
+              IconButton(
+                onPressed: _refresh,
+                tooltip: 'Perbarui Impact',
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
+          ),
+          Text('Bikin barangmu bertahan.', style: theme.textTheme.titleLarge),
+          const SizedBox(height: AppSpacing.lg),
+          ApiPanel<Impact>(
+            key: ValueKey((account.id, _revision)),
+            load: () async => Impact.fromJson(await widget.api.impact()),
+            errorAction: (error) => ReviewErrorAction(
+              error: error,
+              onRetry: _refresh,
+              onSignIn: widget.onSignIn,
+            ),
+            builder: (impact) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _ImpactHero(impact: impact),
+                const SizedBox(height: AppSpacing.lg),
+                _ImpactProgress(impact: impact),
+                const SizedBox(height: AppSpacing.section),
+                Text('Koleksi badge', style: theme.textTheme.titleLarge),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Pencapaian bertambah dari reparasi yang selesai.',
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final largeText =
+                        MediaQuery.textScalerOf(context).scale(14) > 21;
+                    final columns = constraints.maxWidth < 280 || largeText
+                        ? 1
+                        : 2;
+                    final width =
+                        (constraints.maxWidth - AppSpacing.md * (columns - 1)) /
+                        columns;
+                    return Wrap(
+                      spacing: AppSpacing.md,
+                      runSpacing: AppSpacing.md,
+                      children: [
+                        for (final badge in impact.badges)
+                          SizedBox(
+                            width: width,
+                            child: _BadgeCard(
+                              badge: badge,
+                              current: badge.min == impact.currentBadge?.min,
+                              next: badge.min == impact.nextBadge?.min,
+                            ),
+                          ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
-            const SizedBox(height: 20),
-            Text(
-              impact.nextBadge != null
-                  ? 'Menuju ${impact.nextBadge!.name}'
-                  : 'Semua badge tercapai!',
+          ),
+          const SizedBox(height: AppSpacing.section),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.rate_review_outlined),
+              title: const Text('Ulasan Saya'),
+              subtitle: const Text('Bagikan hasil reparasimu'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _openReviews,
             ),
-            const SizedBox(height: 12),
-            LinearProgressIndicator(
-              value: impact.progressPercent / 100,
-              minHeight: 10,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '${impact.progressPercent}%',
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ImpactHero extends StatelessWidget {
+  const _ImpactHero({required this.impact});
+  final Impact impact;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onPrimary;
+    return Card(
+      color: theme.colorScheme.primary,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: DefaultTextStyle.merge(
+          style: TextStyle(color: color),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.eco_outlined, color: color),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      'REPAIR BEFORE REPLACE',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: color,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                '${impact.savedCount} reparasi berhasil',
+                style: theme.textTheme.headlineSmall?.copyWith(color: color),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                impact.savedCount == 0
+                    ? 'Mulai cerita barumu dengan reparasi pertama.'
+                    : 'Barangmu punya cerita baru.',
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              const Text('Terima kasih sudah memilih reparasi!'),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ImpactProgress extends StatelessWidget {
+  const _ImpactProgress({required this.impact});
+  final Impact impact;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('BADGE SAAT INI', style: text.labelMedium),
+            const SizedBox(height: AppSpacing.sm),
             Text(
-              impact.remaining > 0
-                  ? '${impact.remaining} reparasi lagi '
-                      'untuk mencapai badge berikutnya.'
-                  : 'Selamat! Semua badge berhasil diraih.',
+              impact.currentBadge?.name ?? 'Belum ada badge',
+              style: text.titleLarge,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              impact.nextBadge == null
+                  ? 'Semua badge tercapai!'
+                  : 'Menuju ${impact.nextBadge!.name}',
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            LinearProgressIndicator(
+              value: (impact.progressPercent / 100).clamp(0.0, 1.0),
+              minHeight: AppSpacing.sm,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.md,
+              children: [
+                Text('${impact.progressPercent}%', style: text.labelLarge),
+                if (impact.nextBadge != null)
+                  Text(
+                    '${impact.savedCount} / ${impact.nextBadge!.min} reparasi',
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              impact.nextBadge == null
+                  ? 'Selamat! Semua badge berhasil diraih.'
+                  : '${impact.remaining} reparasi lagi menuju badge berikutnya.',
+              style: text.bodySmall,
             ),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget buildBadgeCard(
-    BuildContext context,
-    ImpactBadge badge,
-  ) {
-    final colors = Theme.of(context).colorScheme;
+class _BadgeCard extends StatelessWidget {
+  const _BadgeCard({
+    required this.badge,
+    required this.current,
+    required this.next,
+  });
+  final ImpactBadge badge;
+  final bool current, next;
 
-    IconData badgeIcon;
-
-    switch (badge.min) {
-      case 1:
-        badgeIcon = Icons.thumb_up;
-        break;
-      case 5:
-        badgeIcon = Icons.recycling;
-        break;
-      case 10:
-        badgeIcon = Icons.battery_full;
-        break;
-      case 25:
-        badgeIcon = Icons.local_fire_department;
-        break;
-      default:
-        badgeIcon = Icons.emoji_events;
-    }
-
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final icon = switch (badge.min) {
+      1 => Icons.thumb_up_outlined,
+      5 => Icons.delete_outline,
+      10 => Icons.battery_full,
+      25 => Icons.local_fire_department_outlined,
+      _ => Icons.emoji_events_outlined,
+    };
+    final state = current
+        ? 'Saat ini'
+        : badge.unlocked
+        ? 'Tercapai'
+        : next
+        ? 'Berikutnya'
+        : 'Terkunci';
     return Card(
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: badge.unlocked
-              ? colors.primaryContainer
-              : Colors.grey.shade200,
-          child: Icon(
-            badge.unlocked ? badgeIcon : Icons.lock_outline,
-            color: badge.unlocked
-                ? colors.onPrimaryContainer
-                : Colors.grey,
-          ),
-        ),
-        title: Text(
-          badge.name,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        subtitle: Text('${badge.min} reparasi berhasil'),
-        trailing: Icon(
-          badge.unlocked
-              ? Icons.check_circle
-              : Icons.lock_outline,
-          color: badge.unlocked
-              ? colors.primary
-              : Colors.grey,
+      color: current ? colors.secondaryContainer : colors.surface,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              badge.unlocked ? icon : Icons.lock_outline,
+              color: badge.unlocked ? colors.primary : colors.onSurfaceVariant,
+              size: 32,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(state, style: theme.textTheme.bodySmall),
+            const SizedBox(height: AppSpacing.sm),
+            Text(badge.name, style: theme.textTheme.titleMedium),
+            Text('${badge.min} reparasi', style: theme.textTheme.bodySmall),
+          ],
         ),
       ),
     );
