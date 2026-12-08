@@ -197,6 +197,7 @@ class _ModuleNavigationState extends State<ModuleNavigation> {
         builder: (context) => Scaffold(
           appBar: AppBar(title: const Text('Perbarui sesi')),
           body: AccountPage(
+            allowRegistration: false,
             api: _api,
             account: null,
             onAccountChanged: (account) {
@@ -278,6 +279,7 @@ class _ModuleNavigationState extends State<ModuleNavigation> {
         api: _api,
         account: _account,
         onAccountChanged: _accountChanged,
+        onProfileUpdated: (account) => setState(() => _account = account),
       ),
     };
   }

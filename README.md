@@ -67,6 +67,40 @@ Ketersediaan API di PWS mengikuti versi backend yang dideploy.
 - **E · Impact.** `GET /api/v1/impact/` mengembalikan progres Customer berdasarkan jumlah
   permintaannya yang berstatus `completed`.
 
+## Registrasi dan akses akun
+
+Dari tab **Akun**, pilih **Daftar**, isi formulir Customer atau Mitra Reparasi,
+lalu pilih **Tinjau syarat penggunaan**. Django memeriksa formulir lewat
+`POST /api/v1/auth/register/validate/` sebelum halaman persetujuan terbuka.
+Aplikasi mengambil teks dan versinya dari `GET /api/v1/auth/terms/`.
+`POST /api/v1/auth/register/` membutuhkan token CSRF dan persetujuan versi
+aktif. Django menyimpan versi beserta waktu
+persetujuan, lalu memulai sesi yang sama dengan login biasa.
+
+Untuk lokasi usaha Mitra, ketuk titik pada peta OpenStreetMap lalu konfirmasi
+alamat yang ditemukan sebelum melanjutkan. Lookup titik diteruskan melalui
+backend Django agar hasil dapat disimpan sementara dan pemakaian layanan
+OpenStreetMap tetap terkendali.
+
+Tamu dapat menjelajahi Mitra. Permintaan dan ulasan mengikuti akun yang sedang
+masuk. Mitra dapat membaca dan mengubah profil usahanya sendiri melalui
+`GET /api/v1/mitra/me/` dan `PATCH /api/v1/mitra/me/`.
+
+Pengguna yang masuk dapat membuka **Akun → Edit profil** untuk mengubah nama,
+email, nomor HP, alamat, dan foto profil. Foto dipilih dari galeri dan dibatasi
+1 MB. Profil tersimpan per akun melalui `GET/PATCH /api/v1/auth/me/profile/`.
+Perubahan alamat usaha Mitra juga mengharuskan konfirmasi titik pada peta atau
+hasil pencarian alamat agar koordinat usahanya tetap sesuai.
+
+Untuk mencoba registrasi, jalankan backend yang memuat endpoint tersebut dan
+terapkan migrasi `authentication/0002_registration_terms` dan
+`authentication/0003_profile_photo` dengan
+`python manage.py migrate`. Gunakan `API_BASE_URL` lokal sampai perubahan
+backend tersedia di PWS. Naskah awal Syarat Penggunaan ada di
+`mobile_api/registration.py` pada repo Django. Konfirmasi kontak dukungan dan
+periode penyimpanan data sebelum membuka registrasi untuk umum. Perbarui versi
+setiap kali isi syarat berubah.
+
 ## Setup dan Instalasi Lokal
 
 ### Backend Django
