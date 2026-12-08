@@ -6,6 +6,7 @@ import '../theme/app_spacing.dart';
 import '../widgets/api_panel.dart';
 import '../widgets/module_page.dart';
 import '../widgets/repair_category_icon.dart';
+import 'review/mitra_reviews_page.dart';
 
 class PartnerPage extends StatelessWidget {
   const PartnerPage({
@@ -57,6 +58,17 @@ class PartnerPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          MitraReviewsPage(api: api, mitraId: partnerId),
+                    ),
+                  ),
+                  icon: const Icon(Icons.star_outline),
+                  label: const Text('Lihat Ulasan Mitra'),
+                ),
+                const SizedBox(height: AppSpacing.lg),
                 if (registered != null) ...[
                   FilledButton.icon(
                     onPressed: () => onApplyRepair!(registered),
