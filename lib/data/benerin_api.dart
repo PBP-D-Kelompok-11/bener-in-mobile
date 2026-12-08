@@ -193,49 +193,36 @@ class BenerinApi {
     );
   }
 
-  Future<ApiJson> impact() => _request('impact/');
+  Future<ApiJson> impact() => _request('impact/', reviewErrors: true);
 
-    Future<List<ApiJson>> reviews() async {
-    return _results(await _request('reviews/'));
+  Future<List<ApiJson>> reviews() async {
+    return _results(await _request('reviews/', reviewErrors: true));
   }
 
   Future<ApiJson> reviewDetail(int id) {
-    return _request('reviews/$id/');
+    return _request('reviews/$id/', reviewErrors: true);
   }
 
   Future<List<ApiJson>> pendingReviews() async {
-    return _results(await _request('reviews/pending/'));
+    return _results(await _request('reviews/pending/', reviewErrors: true));
   }
 
-  Future<ApiJson> createReview(
-    int repairId,
-    int rating,
-    String comment,
-  ) async {
+  Future<ApiJson> createReview(int repairId, int rating, String comment) async {
     return _request(
       'reviews/',
+      reviewErrors: true,
       method: 'POST',
-      body: {
-        'repair_request': repairId,
-        'rating': rating,
-        'comment': comment,
-      },
+      body: {'repair_request': repairId, 'rating': rating, 'comment': comment},
       csrfToken: _csrfToken,
     );
   }
 
-  Future<ApiJson> updateReview(
-    int reviewId,
-    int rating,
-    String comment,
-  ) async {
+  Future<ApiJson> updateReview(int reviewId, int rating, String comment) async {
     return _request(
       'reviews/$reviewId/',
+      reviewErrors: true,
       method: 'PATCH',
-      body: {
-        'rating': rating,
-        'comment': comment,
-      },
+      body: {'rating': rating, 'comment': comment},
       csrfToken: _csrfToken,
     );
   }
@@ -243,13 +230,14 @@ class BenerinApi {
   Future<void> deleteReview(int reviewId) async {
     await _request(
       'reviews/$reviewId/',
+      reviewErrors: true,
       method: 'DELETE',
       csrfToken: _csrfToken,
     );
   }
 
   Future<ApiJson> mitraReviews(int mitraId) {
-    return _request('mitra/$mitraId/reviews/');
+    return _request('mitra/$mitraId/reviews/', reviewErrors: true);
   }
 
   void close() => _client.close(force: true);
@@ -270,6 +258,7 @@ class BenerinApi {
     String? csrfToken,
     String? idempotencyKey,
     bool repairErrors = false,
+    bool reviewErrors = false,
   }) async {
     if ((!_baseUri.isScheme('https') && !_baseUri.isScheme('http')) ||
         _baseUri.host.isEmpty) {
@@ -326,6 +315,7 @@ class BenerinApi {
       if (response.statusCode == 204) return const {};
       if (response.statusCode != 200 && response.statusCode != 201) {
         if (repairErrors) throw _repairError(response.statusCode, text);
+        if (reviewErrors) throw _reviewError(response.statusCode, text);
         throw ApiException(
           'API mengembalikan HTTP ${response.statusCode}.',
           statusCode: response.statusCode,
@@ -339,6 +329,52 @@ class BenerinApi {
     } on FormatException {
       throw const ApiException('Respons backend bukan JSON yang valid.');
     }
+  }
+
+  static ApiException _reviewError(int code, String text) {
+    ApiJson body = const {};
+    try {
+      final payload = jsonDecode(text);
+      if (payload is ApiJson) body = payload;
+    } on FormatException {
+      // A proxy may return HTML rather than a DRF validation response.
+    }
+    final detail = body['detail'];
+    final needsSignIn =
+        code == 401 ||
+        (code == 403 &&
+            detail is String &&
+            (detail.contains('Authentication credentials') ||
+                detail.startsWith('CSRF Failed')));
+    final errors = <String, String>{};
+    if (code == 400) {
+      for (final key in [
+        'rating',
+        'comment',
+        'repair_request',
+        'non_field_errors',
+      ]) {
+        final value = body[key];
+        final message = value is List && value.isNotEmpty ? value.first : value;
+        if (message is String && message.length <= 300) errors[key] = message;
+      }
+    }
+    return ApiException(
+      needsSignIn
+          ? 'Sesi perlu diperbarui. Masuk kembali.'
+          : switch (code) {
+              400 =>
+                errors['repair_request'] ??
+                    errors['non_field_errors'] ??
+                    'Periksa kembali rating dan komentar ulasanmu.',
+              403 => 'Akun ini tidak diizinkan mengakses data tersebut.',
+              404 => 'Ulasan, reparasi, atau Mitra tidak ditemukan. Muat ulang daftar.',
+              _ => 'Data ulasan dan Impact belum dapat diproses. Coba lagi.',
+            },
+      statusCode: code,
+      fieldErrors: errors,
+      needsSignIn: needsSignIn,
+    );
   }
 
   static ApiException _repairError(int code, String text) {
