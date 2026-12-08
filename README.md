@@ -124,7 +124,7 @@ flutter build apk --debug
 
 ## Desain dan APK
 
-- **Desain mobile (Figma)** · Tautan menyusul.
+- **Desain mobile (Figma)** · [Figma UI/UX dan Prototype](https://www.figma.com/design/4P7jbg519odA22GUBpIscp/bener.in-mobile?node-id=7-2&t=xzTbXTIaE42j7Nyt-1).
 - **APK** · Tautan menyusul setelah rilis.
 
 ## Anggota Kelompok
