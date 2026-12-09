@@ -1,174 +1,554 @@
+<div align="center">
+
 # ♻️ bener.in Mobile
+
+### Repair Before Replace.
+
+Aplikasi mobile untuk menemukan layanan reparasi, mengelola permintaan
+perbaikan, dan membangun kebiasaan konsumsi yang lebih berkelanjutan.
+
+![Flutter](https://img.shields.io/badge/Flutter-3.47.9-02569B?style=flat-square&logo=flutter)
+![Dart](https://img.shields.io/badge/Dart-3.13.7-0175C2?style=flat-square&logo=dart)
+![Django](https://img.shields.io/badge/Django-REST_API-092E20?style=flat-square&logo=django)
+![Android](https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android)
+![Release](https://img.shields.io/badge/Release-v1.0.0-5D765D?style=flat-square)
+
+**[Download APK](https://github.com/PBP-D-Kelompok-11/bener-in-mobile/releases/tag/v1.0.0)** ·
+**[Live Website](https://hisyam-prasetyo-benerin.pws.cs.ui.ac.id/)** ·
+**[Backend Repository](https://github.com/PBP-D-Kelompok-11/bener-in)** ·
+**[Figma Design](https://www.figma.com/design/4P7jbg519odA22GUBpIscp/bener.in-mobile?node-id=7-2&t=xzTbXTIaE42j7Nyt-1)**
+
+Developed by **Kelompok 11 — PBP D**  
+Fakultas Ilmu Komputer, Universitas Indonesia
+
+</div>
+
+---
+
+## Table of Contents
+
+- [Application Overview](#application-overview)
+- [Key Features](#key-features)
+- [Modules and Responsibilities](#modules-and-responsibilities)
+- [User Roles](#user-roles)
+- [Technology Stack](#technology-stack)
+- [System Architecture](#system-architecture)
+- [API Reference](#api-reference)
+- [Installation and Setup](#installation-and-setup)
+- [Testing and Quality Assurance](#testing-and-quality-assurance)
+- [Design and Deliverables](#design-and-deliverables)
+- [Development Milestone](#development-milestone)
+- [Team Members](#team-members)
+
+---
 
 ## Application Overview
 
-bener.in Mobile adalah aplikasi Flutter Android yang melanjutkan proyek web PTS
-bener.in. Customer dapat menemukan tempat reparasi, mengajukan perbaikan ke
-Mitra Reparasi, dan memantau hasilnya. Aplikasi ini mendukung prinsip
-*repair before replace* untuk memperpanjang masa pakai barang.
+**bener.in Mobile** merupakan aplikasi Android berbasis Flutter yang
+dikembangkan sebagai kelanjutan dari proyek web PTS bener.in pada mata
+kuliah Pemrograman Berbasis Platform.
 
-## Daftar Modul dan Pembagian
+Aplikasi ini menghubungkan Customer dengan Mitra Reparasi melalui
+platform yang terintegrasi, mulai dari pencarian tempat reparasi,
+pengajuan permintaan, pemantauan status perbaikan, hingga pemberian
+ulasan setelah reparasi selesai.
 
-- **A · Autentikasi & Profil Pengguna — Hisyam.** Registrasi, login, dan
-  pengelolaan profil untuk Customer dan Mitra.
-- **B · Repair Request & Tracking — Akmal.** Customer mengajukan dan memantau
-  permintaan. Mitra yang dituju menangani permintaan dan memperbarui status
-  reparasi.
-- **C · Profil Mitra Reparasi — Hafizh.** Mitra mengelola informasi usaha,
-  layanan, alamat, dan kontak. Customer dapat melihat detail usaha sebelum
-  mengajukan permintaan.
-- **D · Repair Location & Discovery — Dave.** Pengguna mencari mitra dan
-  tempat reparasi lewat peta OpenStreetMap. Customer dapat menyimpan tempat
-  pilihan.
-- **E · Review & Impact Tracker — Aufa.** Customer memberi ulasan setelah
-  reparasi selesai dan melihat jumlah reparasi berhasil serta progres badge.
+Dengan mengusung prinsip **repair before replace**, bener.in
+mendorong pengguna untuk memperpanjang masa pakai barang melalui
+reparasi sebagai alternatif sebelum melakukan penggantian.
 
-## Role Pengguna
+## Key Features
 
-- **Customer** mencari tempat reparasi, mengajukan dan memantau permintaan,
-  menyimpan tempat, serta memberi ulasan setelah reparasi selesai.
-- **Mitra Reparasi** mengelola profil usaha dan memperbarui permintaan
-  reparasi yang ditujukan kepadanya.
+| Feature | Description |
+| :--- | :--- |
+| Authentication & Registration | Registrasi dan autentikasi berdasarkan peran Customer dan Mitra Reparasi. |
+| Profile Management | Pengelolaan informasi pribadi, foto profil, dan informasi usaha Mitra. |
+| Repair Request | Pengajuan, perubahan, dan pembatalan permintaan reparasi sesuai status. |
+| Repair Tracking | Pemantauan status dan riwayat reparasi oleh Customer dan Mitra. |
+| Partner Discovery | Pencarian Mitra Reparasi berdasarkan lokasi dan kategori layanan. |
+| Interactive Map | Visualisasi lokasi tempat reparasi menggunakan OpenStreetMap. |
+| Saved Places | Penyimpanan tempat reparasi pilihan beserta catatan pengguna. |
+| Review & Rating | Pembuatan, pengubahan, dan penghapusan ulasan setelah reparasi selesai. |
+| Incoming Reviews | Akses bagi Mitra untuk melihat ulasan yang diterima dari Customer. |
+| Impact Tracker | Pemantauan jumlah reparasi berhasil dan progres pencapaian badge. |
 
-## Integrasi dengan Web PTS
+## Modules and Responsibilities
 
-Flutter bertukar data JSON melalui Django REST Framework. Data akun, mitra,
-permintaan, dan ulasan tersimpan di database Django yang juga dipakai web PTS.
-Sesi Django menentukan akun dan peran untuk membatasi akses ke permintaan dan
-Impact. Profil Mitra, hasil pencarian, dan permintaan memakai ID
-`MitraReparasi` yang sama.
+Pengembangan aplikasi dibagi menjadi lima modul yang saling
+terintegrasi.
 
-- [Repositori backend Django](https://github.com/PBP-D-Kelompok-11/bener-in)
-- [Website PTS di PWS](https://hisyam-prasetyo-benerin.pws.cs.ui.ac.id/)
+| Module | Name | Responsibilities | Developer |
+| :---: | :--- | :--- | :--- |
+| A | Authentication & User Profile | Registrasi, login, logout, dan pengelolaan profil pengguna. | Hisyam |
+| B | Repair Request & Tracking | Pengajuan reparasi, pengelolaan permintaan, transisi status, dan riwayat reparasi. | Akmal |
+| C | Repair Partner Profile | Pengelolaan profil usaha, kategori layanan, alamat, dan kontak Mitra. | Hafizh |
+| D | Repair Location & Discovery | Pencarian Mitra, integrasi peta, dan pengelolaan saved places. | Dave |
+| E | Review & Impact Tracker | CRUD ulasan, rating Mitra, statistik reparasi, dan progres badge. | Aufa |
 
-## Scope Checkpoint 1
+## User Roles
 
-Setiap modul ditargetkan punya minimal satu halaman yang dapat dibuka lewat
-navigasi Flutter dan endpoint DRF yang berjalan dengan data Django.
-Kumpulkan [tautan repositori Flutter](https://github.com/PBP-D-Kelompok-11/bener-in-mobile)
-ke SCELE untuk Checkpoint 1.
+Aplikasi menyediakan tiga tingkat akses sesuai status autentikasi
+dan peran pengguna.
 
-### Endpoint DRF Checkpoint 1
+| Capability | Guest | Customer | Mitra Reparasi |
+| :--- | :---: | :---: | :---: |
+| Menjelajahi tempat reparasi | ✓ | ✓ | ✓ |
+| Melihat profil publik Mitra | ✓ | ✓ | ✓ |
+| Mengelola profil pribadi | — | ✓ | ✓ |
+| Mengajukan permintaan reparasi | — | ✓ | — |
+| Memantau permintaan reparasi | — | ✓ | ✓ |
+| Mengelola status reparasi masuk | — | — | ✓ |
+| Mengelola profil usaha | — | — | ✓ |
+| Menyimpan tempat reparasi | — | ✓ | — |
+| Memberikan ulasan | — | ✓ | — |
+| Melihat ulasan masuk | — | — | ✓ |
+| Mengakses Impact Tracker | — | ✓ | — |
 
-Endpoint berikut sudah diuji menggunakan server Django lokal dengan
-[commit backend Checkpoint 1](https://github.com/PBP-D-Kelompok-11/bener-in/commit/dd2294c842d1286d0bc3194171e1fe014e0b0ddc).
-Ketersediaan API di PWS mengikuti versi backend yang dideploy.
+## Technology Stack
 
-- **A · Autentikasi**
-  - `GET /api/v1/auth/csrf/` untuk mengambil token CSRF.
-  - `POST /api/v1/auth/login/` untuk memulai sesi.
-  - `GET /api/v1/auth/me/` untuk membaca akun yang sedang masuk.
-  - `POST /api/v1/auth/logout/` untuk mengakhiri sesi.
-- **B · Permintaan.** `GET /api/v1/repairs/` mengembalikan permintaan milik Customer atau
-  permintaan yang ditujukan ke Mitra yang masuk.
-- **C · Profil Mitra.** `GET /api/v1/mitra/{id}/` mengembalikan detail Mitra aktif.
-- **D · Pencarian lokasi.** `GET /api/v1/locations/mitra/` mengembalikan mitra terdekat berdasarkan
-  `lat` dan `lng`, dengan `radius_km` dan `category` opsional.
-- **E · Impact.** `GET /api/v1/impact/` mengembalikan progres Customer berdasarkan jumlah
-  permintaannya yang berstatus `completed`.
+| Category | Technology |
+| :--- | :--- |
+| Mobile Framework | Flutter |
+| Programming Language | Dart |
+| Backend Framework | Django |
+| API Framework | Django REST Framework |
+| Local Database | SQLite |
+| Data Exchange | REST API & JSON |
+| Authentication | Django Session Authentication |
+| Request Security | CSRF Protection |
+| Mapping | OpenStreetMap |
+| UI/UX Design | Figma |
+| Version Control | Git & GitHub |
+| Continuous Integration | GitHub Actions |
+| Backend Deployment | PWS Fasilkom UI |
+| Distribution | GitHub Releases |
 
-## Registrasi dan akses akun
+## System Architecture
 
-Dari tab **Akun**, pilih **Daftar**, isi formulir Customer atau Mitra Reparasi,
-lalu pilih **Tinjau syarat penggunaan**. Django memeriksa formulir lewat
-`POST /api/v1/auth/register/validate/` sebelum halaman persetujuan terbuka.
-Aplikasi mengambil teks dan versinya dari `GET /api/v1/auth/terms/`.
-`POST /api/v1/auth/register/` membutuhkan token CSRF dan persetujuan versi
-aktif. Django menyimpan versi beserta waktu
-persetujuan, lalu memulai sesi yang sama dengan login biasa.
+bener.in Mobile menggunakan arsitektur client-server dengan Flutter
+sebagai frontend dan Django REST Framework sebagai backend.
 
-Untuk lokasi usaha Mitra, ketuk titik pada peta OpenStreetMap lalu konfirmasi
-alamat yang ditemukan sebelum melanjutkan. Lookup titik diteruskan melalui
-backend Django agar hasil dapat disimpan sementara dan pemakaian layanan
-OpenStreetMap tetap terkendali.
+```mermaid
+flowchart TD
+    A[Flutter Mobile Application]
+    B[Django REST API]
+    C[Authentication & Session]
+    D[Application Modules]
+    E[(Django Database)]
+    F[Django Web Application]
+    G[OpenStreetMap Services]
 
-Tamu dapat menjelajahi Mitra. Permintaan dan ulasan mengikuti akun yang sedang
-masuk. Mitra dapat membaca dan mengubah profil usahanya sendiri melalui
-`GET /api/v1/mitra/me/` dan `PATCH /api/v1/mitra/me/`.
+    A <-->|HTTP / JSON| B
+    B --> C
+    B --> D
+    C --> E
+    D <--> E
+    F <--> E
+    D <--> G
+```
 
-Pengguna yang masuk dapat membuka **Akun → Edit profil** untuk mengubah nama,
-email, nomor HP, alamat, dan foto profil. Foto dipilih dari galeri dan dibatasi
-1 MB. Profil tersimpan per akun melalui `GET/PATCH /api/v1/auth/me/profile/`.
-Perubahan alamat usaha Mitra juga mengharuskan konfirmasi titik pada peta atau
-hasil pencarian alamat agar koordinat usahanya tetap sesuai.
+### Integration with the PTS Web Application
 
-Untuk mencoba registrasi, jalankan backend yang memuat endpoint tersebut dan
-terapkan migrasi `authentication/0002_registration_terms` dan
-`authentication/0003_profile_photo` dengan
-`python manage.py migrate`. Gunakan `API_BASE_URL` lokal sampai perubahan
-backend tersedia di PWS. Naskah awal Syarat Penggunaan ada di
-`mobile_api/registration.py` pada repo Django. Konfirmasi kontak dukungan dan
-periode penyimpanan data sebelum membuka registrasi untuk umum. Perbarui versi
-setiap kali isi syarat berubah.
+Aplikasi Flutter terintegrasi dengan backend Django yang digunakan
+oleh website bener.in.
 
-## Setup dan Instalasi Lokal
+- Flutter berkomunikasi dengan Django melalui REST API dan JSON.
+- Data akun, Mitra, permintaan reparasi, dan ulasan disimpan pada
+  database Django.
+- Autentikasi menggunakan sesi Django dan perlindungan CSRF.
+- Hak akses ditentukan berdasarkan identitas dan peran pengguna.
+- Profil Mitra, hasil pencarian, dan permintaan reparasi menggunakan
+  identitas `MitraReparasi` yang konsisten.
 
-### Backend Django
+### Repository and Deployment
 
-Jalankan perintah berikut dari repo web `bener-in` di PowerShell. Langkah ini
-memasang dependensi, menyiapkan SQLite lokal, dan menjalankan tes API A–E.
+| Resource | Link |
+| :--- | :--- |
+| Flutter Repository | [bener-in-mobile](https://github.com/PBP-D-Kelompok-11/bener-in-mobile) |
+| Django Repository | [bener-in](https://github.com/PBP-D-Kelompok-11/bener-in) |
+| Live Web Application | [bener.in on PWS](https://hisyam-prasetyo-benerin.pws.cs.ui.ac.id/) |
+
+## API Reference
+
+Seluruh endpoint mobile menggunakan prefix berikut:
+
+```text
+/api/v1/
+```
+
+### Module A — Authentication & User Profile
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| GET | `/auth/csrf/` | Mengambil token CSRF. |
+| POST | `/auth/login/` | Memulai sesi pengguna. |
+| POST | `/auth/logout/` | Mengakhiri sesi pengguna. |
+| GET | `/auth/me/` | Mengambil identitas akun aktif. |
+| POST | `/auth/register/validate/` | Memvalidasi formulir registrasi. |
+| POST | `/auth/register/` | Mendaftarkan akun baru. |
+| GET | `/auth/terms/` | Mengambil syarat penggunaan dan versinya. |
+| GET | `/auth/me/profile/` | Mengambil profil pengguna. |
+| PATCH | `/auth/me/profile/` | Memperbarui profil pengguna. |
+
+### Module B — Repair Request & Tracking
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| GET | `/repairs/` | Mengambil daftar permintaan reparasi. |
+| POST | `/repairs/` | Membuat permintaan reparasi. |
+| GET | `/repairs/{id}/` | Mengambil detail reparasi. |
+| PATCH | `/repairs/{id}/` | Memperbarui permintaan reparasi. |
+| POST | `/repairs/{id}/cancel/` | Membatalkan permintaan reparasi. |
+| POST | `/repairs/{id}/transition/` | Memperbarui status reparasi. |
+
+### Module C — Repair Partner Profile
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| GET | `/mitra/{id}/` | Mengambil detail Mitra aktif. |
+| GET | `/mitra/me/` | Mengambil profil usaha sendiri. |
+| PATCH | `/mitra/me/` | Memperbarui profil usaha sendiri. |
+
+### Module D — Repair Location & Discovery
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| GET | `/locations/mitra/` | Mencari Mitra berdasarkan lokasi dan kategori. |
+| GET | `/saved-places/` | Mengambil daftar tempat tersimpan. |
+| POST | `/saved-places/` | Menyimpan tempat reparasi. |
+| PATCH | `/saved-places/{id}/` | Memperbarui tempat tersimpan. |
+| DELETE | `/saved-places/{id}/` | Menghapus tempat tersimpan. |
+
+Endpoint pencarian mendukung parameter `lat`, `lng`, `radius_km`,
+dan `category`.
+
+### Module E — Review & Impact Tracker
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| GET | `/reviews/` | Mengambil daftar ulasan Customer. |
+| POST | `/reviews/` | Membuat ulasan reparasi. |
+| GET | `/reviews/{id}/` | Mengambil detail ulasan. |
+| PATCH | `/reviews/{id}/` | Memperbarui ulasan. |
+| DELETE | `/reviews/{id}/` | Menghapus ulasan. |
+| GET | `/reviews/pending/` | Mengambil reparasi selesai yang belum diulas. |
+| GET | `/mitra/{id}/reviews/` | Mengambil ulasan dan statistik rating Mitra. |
+| GET | `/impact/` | Mengambil statistik Impact dan progres badge. |
+
+> Ketersediaan endpoint pada PWS mengikuti versi backend yang
+> telah dideploy. Referensi di atas mencakup endpoint utama
+> aplikasi, bukan seluruh endpoint Django.
+
+## Installation and Setup
+
+### Prerequisites
+
+Pastikan perangkat pengembangan telah memiliki:
+
+- Git
+- Python
+- Flutter stable 3.47.9
+- Dart 3.13.7
+- Android Studio dan Android SDK
+- Android SDK Platform 36
+- Android NDK 28.2.13676358
+- Android Emulator atau perangkat Android
+
+Verifikasi konfigurasi Flutter:
 
 ```powershell
+flutter doctor -v
+flutter devices
+```
+
+### 1. Clone Repositories
+
+```powershell
+git clone https://github.com/PBP-D-Kelompok-11/bener-in.git
+
+git clone https://github.com/PBP-D-Kelompok-11/bener-in-mobile.git
+```
+
+### 2. Configure the Django Backend
+
+Buka terminal PowerShell pada repository backend:
+
+```powershell
+cd bener-in
+
 python -m venv env
+
 .\env\Scripts\python.exe -m pip install -r requirements.txt
+
 $env:PRODUCTION = 'False'
+
 .\env\Scripts\python.exe manage.py migrate
+```
+
+Jalankan pengujian backend:
+
+```powershell
 .\env\Scripts\python.exe manage.py test mobile_api
+```
+
+Jalankan development server:
+
+```powershell
 .\env\Scripts\python.exe manage.py runserver 127.0.0.1:8000
 ```
 
-Tes memakai database sementara. Untuk demo manual dengan SQLite lokal,
-buat akun Customer dan Mitra lewat halaman registrasi web. Mitra di sekitar
-Depok akan muncul dalam pencarian awal. Data permintaan dan Impact mengikuti
-data yang dibuat pada server tersebut.
+Backend lokal dapat diakses melalui:
 
-### Flutter Android
+```text
+http://127.0.0.1:8000
+```
 
-Setup yang digunakan adalah Flutter stable 3.47.9 dengan Dart 3.13.7.
-Pasang Android SDK Platform 36 dan NDK 28.2.13676358 melalui Android SDK Manager.
-Pastikan `flutter doctor -v` mengenali Android toolchain dan `flutter devices`
-menampilkan emulator atau perangkat Android.
+### 3. Configure the Flutter Application
 
-Buka terminal kedua di repo `bener-in-mobile`. Dengan satu perangkat Android
-atau emulator aktif, teruskan port Django melalui ADB:
+Buka terminal kedua pada repository Flutter:
 
 ```powershell
+cd bener-in-mobile
+
 flutter pub get
+```
+
+Pastikan satu emulator atau perangkat Android telah aktif.
+
+Teruskan port backend lokal menggunakan ADB:
+
+```powershell
 & "$env:ANDROID_HOME\platform-tools\adb.exe" reverse tcp:8000 tcp:8000
+```
+
+Pastikan environment variable `ANDROID_HOME` telah mengarah
+ke direktori Android SDK.
+
+Jalankan aplikasi:
+
+```powershell
 flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000
 ```
 
-Jalankan `flutter run` tanpa `API_BASE_URL` untuk memakai alamat PWS web
-bener.in. Setelah deploy, cek endpoint CSRF dan pencarian Mitra di PWS
-sebelum mencoba login dari aplikasi:
+### 4. Run with the Deployed Backend
+
+Untuk menggunakan backend PWS, jalankan:
+
+```powershell
+flutter run
+```
+
+Aplikasi akan menggunakan alamat deployment PWS bawaan.
+
+Untuk memeriksa ketersediaan API deployment:
 
 ```powershell
 $pws = 'https://hisyam-prasetyo-benerin.pws.cs.ui.ac.id'
+
 Invoke-RestMethod "$pws/api/v1/auth/csrf/"
+
 Invoke-RestMethod "$pws/api/v1/locations/mitra/?lat=-6.36&lng=106.83"
 ```
 
-## Menjalankan Testing
+### 5. Build the Android Application
+
+Build APK debug:
 
 ```powershell
-flutter analyze
-flutter test
 flutter build apk --debug
 ```
 
-## Desain dan APK
+Build APK release menggunakan backend PWS bawaan:
 
-- **Desain mobile (Figma)** · [Figma UI/UX dan Prototype](https://www.figma.com/design/4P7jbg519odA22GUBpIscp/bener.in-mobile?node-id=7-2&t=xzTbXTIaE42j7Nyt-1).
-- **Figma Prototype (Mobile)**. [Prototype](https://www.figma.com/proto/4P7jbg519odA22GUBpIscp/bener.in-mobile?node-id=126-396&p=f&t=lEsQcEv6vsJhDBAg-1&scaling=min-zoom&content-scaling=fixed&page-id=123%3A3502&starting-point-node-id=126%3A396&show-proto-sidebar=1)
-- **Video**. [Promotional Video Bener.in](https://drive.google.com/file/d/1zKXzVxo38MoPn2iowLLwpUHmB6l73qLr/view?usp=sharing)
-- **APK** · [APK Release](https://github.com/PBP-D-Kelompok-11/bener-in-mobile/releases/tag/v1.0.0)
+```powershell
+flutter build apk --release
+```
 
-## Anggota Kelompok
+File hasil build tersedia pada:
 
-Kelompok 11 PBP-D
+```text
+build/app/outputs/flutter-apk/
+```
 
-- 2506548295 — Muhammad Akmal Haqqani
-- 2506656500 — Aufa Nurcahyo
-- 2506614763 — Hisyam Prasetyo
-- 2506656785 — Hafizh Zuhdi Hartanto
-- 2506656601 — Dave Wesley Tjoeng
+APK yang telah dipublikasikan dapat diunduh melalui
+[GitHub Release v1.0.0](https://github.com/PBP-D-Kelompok-11/bener-in-mobile/releases/tag/v1.0.0).
+
+## Registration and Account Management
+
+### Account Registration
+
+Pengguna dapat melakukan registrasi melalui tab **Akun → Daftar**
+dengan memilih peran Customer atau Mitra Reparasi.
+
+Alur registrasi mencakup:
+
+1. Pengisian informasi akun.
+2. Validasi data oleh backend Django.
+3. Peninjauan syarat penggunaan.
+4. Persetujuan terhadap versi syarat penggunaan yang aktif.
+5. Pembuatan akun dan inisialisasi sesi autentikasi.
+
+Untuk Mitra Reparasi, registrasi juga mencakup penentuan lokasi
+usaha melalui peta OpenStreetMap dan konfirmasi alamat.
+
+### Profile Management
+
+Pengguna yang telah masuk dapat membuka **Akun → Edit Profil**
+untuk memperbarui:
+
+- Nama lengkap.
+- Email.
+- Nomor telepon.
+- Alamat.
+- Foto profil dengan ukuran maksimal 1 MB.
+
+Mitra juga dapat mengelola informasi usaha, kategori layanan,
+alamat, dan kontak melalui halaman pengelolaan profil usaha.
+
+Perubahan alamat usaha memerlukan konfirmasi titik pada peta
+atau hasil pencarian alamat agar koordinat tetap sesuai.
+
+### Development Notes
+
+Pastikan migrasi berikut telah diterapkan:
+
+- `authentication/0002_registration_terms`
+- `authentication/0003_profile_photo`
+
+Seluruh migrasi dapat diterapkan melalui:
+
+```powershell
+python manage.py migrate
+```
+
+Naskah syarat penggunaan tersedia pada `mobile_api/registration.py`
+di repository backend.
+
+Kontak dukungan dan periode penyimpanan data perlu dikonfirmasi
+sebelum registrasi dibuka untuk penggunaan umum. Versi syarat
+penggunaan harus diperbarui apabila terdapat perubahan isi.
+
+Untuk pengujian lokal, gunakan akun Customer dan Mitra dengan
+data dummy. Mitra di sekitar Depok akan muncul pada pencarian awal.
+
+## Testing and Quality Assurance
+
+Pengujian dilakukan pada sisi backend, frontend, dan integrasi
+antar modul untuk menjaga konsistensi fungsional aplikasi.
+
+### Backend Testing
+
+```powershell
+python manage.py test mobile_api --noinput
+```
+
+Untuk menjalankan seluruh suite Django:
+
+```powershell
+python manage.py test --noinput
+```
+
+Pengujian menggunakan database sementara yang terpisah dari
+database aplikasi.
+
+### Flutter Testing
+
+```powershell
+flutter analyze
+
+flutter test
+
+flutter build apk --debug
+```
+
+### Testing Coverage
+
+Pengujian mencakup:
+
+- Authentication and authorization.
+- Input and form validation.
+- CRUD operations.
+- Repair status transitions and tracking.
+- API response and JSON serialization.
+- Review ownership and rating validation.
+- Impact calculation and badge progression.
+- Data synchronization between web and mobile.
+- Integration between application modules.
+
+### Continuous Integration
+
+Repository menggunakan GitHub Actions untuk menjalankan
+pemeriksaan Flutter pada pull request dan branch `main`.
+
+Riwayat pemeriksaan dapat diakses melalui
+[GitHub Actions](https://github.com/PBP-D-Kelompok-11/bener-in-mobile/actions).
+
+## Design and Deliverables
+
+| Deliverable | Description | Link |
+| :--- | :--- | :--- |
+| UI/UX Design | Desain antarmuka dan visual aplikasi. | [View Figma Design](https://www.figma.com/design/4P7jbg519odA22GUBpIscp/bener.in-mobile?node-id=7-2&t=xzTbXTIaE42j7Nyt-1) |
+| Interactive Prototype | Prototype interaktif aplikasi mobile. | [View Prototype](https://www.figma.com/proto/4P7jbg519odA22GUBpIscp/bener.in-mobile?node-id=126-396&p=f&t=lEsQcEv6vsJhDBAg-1&scaling=min-zoom&content-scaling=fixed&page-id=123%3A3502&starting-point-node-id=126%3A396&show-proto-sidebar=1) |
+| Promotional Video | Video pengenalan aplikasi bener.in. | [Watch Video](https://drive.google.com/file/d/1zKXzVxo38MoPn2iowLLwpUHmB6l73qLr/view?usp=sharing) |
+| Android Application | Distribusi APK aplikasi. | [Download APK](https://github.com/PBP-D-Kelompok-11/bener-in-mobile/releases/tag/v1.0.0) |
+| Backend Application | Website dan layanan API Django. | [Visit Website](https://hisyam-prasetyo-benerin.pws.cs.ui.ac.id/) |
+
+## Development Milestone
+
+### Checkpoint 1
+
+Checkpoint 1 berfokus pada implementasi awal setiap modul,
+navigasi dasar Flutter, dan integrasi endpoint Django REST Framework.
+
+Setiap modul ditargetkan memiliki minimal satu halaman yang dapat
+diakses melalui navigasi aplikasi serta endpoint backend yang
+menggunakan data Django.
+
+Endpoint awal meliputi:
+
+| Module | Initial Endpoint |
+| :---: | :--- |
+| A | `/api/v1/auth/csrf/`, `/auth/login/`, `/auth/me/`, `/auth/logout/` |
+| B | `/api/v1/repairs/` |
+| C | `/api/v1/mitra/{id}/` |
+| D | `/api/v1/locations/mitra/` |
+| E | `/api/v1/impact/` |
+
+Implementasi awal backend dapat ditinjau pada
+[Checkpoint 1 Commit](https://github.com/PBP-D-Kelompok-11/bener-in/commit/dd2294c842d1286d0bc3194171e1fe014e0b0ddc).
+
+### Final Release — v1.0.0
+
+Rilis final mencakup pengembangan fitur pada kelima modul,
+integrasi antarmodul, penyempurnaan antarmuka, validasi data,
+serta distribusi aplikasi Android.
+
+Lihat [Release v1.0.0](https://github.com/PBP-D-Kelompok-11/bener-in-mobile/releases/tag/v1.0.0)
+untuk mengakses artefak aplikasi.
+
+## Team Members
+
+**Kelompok 11 — PBP D**
+
+Fakultas Ilmu Komputer, Universitas Indonesia.
+
+| NPM | Name | Responsibility |
+| :--- | :--- | :--- |
+| 2506614763 | Hisyam Prasetyo | Authentication & User Profile |
+| 2506548295 | Muhammad Akmal Haqqani | Repair Request & Tracking |
+| 2506656785 | Hafizh Zuhdi Hartanto | Repair Partner Profile |
+| 2506656601 | Dave Wesley Tjoeng | Repair Location & Discovery |
+| 2506656500 | Aufa Nurcahyo | Review & Impact Tracker |
+
+---
+
+<div align="center">
+
+**♻️ bener.in — Repair Before Replace.**
+
+Developed as part of the Platform-Based Programming course.  
+Faculty of Computer Science, Universitas Indonesia.
+
+**Kelompok 11 · PBP D · 2026**
+
+</div>
