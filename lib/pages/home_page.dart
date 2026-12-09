@@ -21,7 +21,7 @@ class HomePage extends StatelessWidget {
   });
 
   final ApiAccount? account;
-  final Future<List<RepairRequest>>? repairs;
+  final Future<RepairPage>? repairs;
   final VoidCallback onRetry;
   final VoidCallback onExplore;
   final VoidCallback onRepairs;
@@ -58,25 +58,28 @@ class HomePage extends StatelessWidget {
             ),
           )
         else ...[
-          ApiPanel<List<RepairRequest>>.fromFuture(
+          ApiPanel<RepairPage>.fromFuture(
             future: repairs,
             onRetry: onRetry,
-            isEmpty: (items) => items.isEmpty,
+            isEmpty: (page) => page.items.isEmpty,
             emptyMessage: isMitra
                 ? 'Belum ada permintaan yang ditugaskan kepadamu.'
                 : 'Belum ada permintaan reparasi untuk akunmu.',
-            builder: (items) {
+            builder: (page) {
+              final items = page.items;
               final active = items.where((item) => item.status.active);
-              final recent = [
-                if (isMitra)
-                  ...active.where(
-                    (item) => item.status == RepairStatus.pending,
-                  ),
-                ...active.where(
-                  (item) => !isMitra || item.status != RepairStatus.pending,
-                ),
-                ...items.where((item) => !item.status.active),
-              ].take(2);
+              final recent =
+                  page.preview ??
+                  [
+                    if (isMitra)
+                      ...active.where(
+                        (item) => item.status == RepairStatus.pending,
+                      ),
+                    ...active.where(
+                      (item) => !isMitra || item.status != RepairStatus.pending,
+                    ),
+                    ...items.where((item) => !item.status.active),
+                  ].take(2);
               return Column(
                 spacing: AppSpacing.sm,
                 crossAxisAlignment: CrossAxisAlignment.stretch,

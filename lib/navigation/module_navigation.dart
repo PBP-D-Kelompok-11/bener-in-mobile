@@ -55,7 +55,7 @@ class _ModuleNavigationState extends State<ModuleNavigation> {
   var _session = 0;
   ApiAccount? _account;
   _Module? _afterLogin;
-  Future<List<RepairRequest>>? _repairs;
+  Future<RepairPage>? _repairs;
   RegisteredRepairPartner? _pendingPartner;
 
   bool get _isMitra => _account?.role == 'mitra';
@@ -116,8 +116,8 @@ class _ModuleNavigationState extends State<ModuleNavigation> {
     }
   }
 
-  Future<List<RepairRequest>> _fetchRepairs() {
-    final result = _api.repairSummaries();
+  Future<RepairPage> _fetchRepairs() {
+    final result = _api.repairPage(RepairScope.all);
     // Beranda's preview can be below the fold when the request completes.
     // The original Future still delivers its error to either panel.
     unawaited(result.then<void>((_) {}, onError: (Object _, StackTrace _) {}));
@@ -261,6 +261,7 @@ class _ModuleNavigationState extends State<ModuleNavigation> {
             ? _signInGate(_Module.repairs)
             : RepairRequestsPage(
                 repairs: _repairs!,
+                loadPage: _api.repairPage,
                 onRefresh: _retryRepairs,
                 onSignIn: _renewRepairSession,
                 isMitra: _isMitra,

@@ -536,6 +536,10 @@ class _RepairFixture extends BenerinApi {
   }
 
   @override
+  Future<RepairPage> repairPage(RepairScope scope, {int? before}) async =>
+      RepairPage(items: await repairSummaries());
+
+  @override
   Future<List<ApiJson>> repairs() async {
     listCalls++;
     return [

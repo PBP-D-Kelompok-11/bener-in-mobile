@@ -29,6 +29,57 @@ const _json = <String, Object?>{
 };
 
 void main() {
+  test(
+    'repair pages send scope and cursor and read overview metadata',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final api = BenerinApi(
+        baseUri: Uri.parse('http://127.0.0.1:${server.port}'),
+      );
+      addTearDown(api.close);
+      final queries = <Map<String, String>>[];
+      server.listen((request) async {
+        expect(request.uri.path, '/api/v1/repairs/');
+        final query = request.uri.queryParameters;
+        queries.add(query);
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          jsonEncode({
+            'results': [_json],
+            if (query['scope'] != 'pending')
+              'next_before': query.containsKey('before') ? null : 12,
+            if (query['scope'] == 'all') ...{
+              'preview': [_json],
+              'counts': {'pending': 1, 'active': 0, 'history': 108},
+            },
+          }),
+        );
+        await request.response.close();
+      });
+
+      final overview = await api.repairPage(RepairScope.all);
+      expect(overview.nextBefore, 12);
+      expect(overview.preview?.single.id, 12);
+      expect(overview.counts?.history, 108);
+      expect(overview.hasPagination, isTrue);
+
+      final next = await api.repairPage(RepairScope.history, before: 12);
+      expect(next.nextBefore, isNull);
+      expect(next.items.single.id, 12);
+      expect(next.hasPagination, isTrue);
+
+      final legacy = await api.repairPage(RepairScope.pending);
+      expect(legacy.items.single.id, 12);
+      expect(legacy.hasPagination, isFalse);
+      expect(queries, [
+        {'scope': 'all'},
+        {'scope': 'history', 'before': '12'},
+        {'scope': 'pending'},
+      ]);
+    },
+  );
+
   test('decodes M3 detail, unknown wire statuses and optional legacy data', () {
     final detail = RepairDetail.fromJson(_json);
     expect(detail.request.partnerId, 17);

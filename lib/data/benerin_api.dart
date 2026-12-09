@@ -182,6 +182,19 @@ class BenerinApi {
     }
   }
 
+  Future<RepairPage> repairPage(RepairScope scope, {int? before}) async {
+    final response = await _request(
+      'repairs/',
+      query: {'scope': scope.name, if (before != null) 'before': '$before'},
+      repairErrors: true,
+    );
+    try {
+      return RepairPage.fromJson(response);
+    } on FormatException {
+      throw const ApiException('Daftar reparasi dari server tidak sesuai.');
+    }
+  }
+
   Future<RepairDetail> repairDetail(int id) =>
       _repairDetail('repairs/$id/', expectedId: id);
 

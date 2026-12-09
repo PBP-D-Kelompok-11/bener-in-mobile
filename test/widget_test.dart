@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:benerin/app.dart';
 import 'package:benerin/data/benerin_api.dart';
+import 'package:benerin/models/repair.dart';
 import 'package:benerin/widgets/repair_status_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -463,6 +464,10 @@ class _FixtureApi extends BenerinApi {
     partnerIds.add(id);
     return {..._partner, 'name': partnerName};
   }
+
+  @override
+  Future<RepairPage> repairPage(RepairScope scope, {int? before}) async =>
+      RepairPage(items: await repairSummaries());
 
   @override
   Future<List<ApiJson>> repairs() async {
