@@ -59,6 +59,54 @@ class RepairRequest {
   RepairStatus get status => RepairStatus.parse(statusKey);
 }
 
+enum RepairScope { all, pending, active, history }
+
+class RepairPage {
+  const RepairPage({
+    required this.items,
+    this.nextBefore,
+    this.preview,
+    this.counts,
+    this.hasPagination = false,
+  });
+
+  factory RepairPage.fromJson(RepairJson json) {
+    final items = json['results'];
+    if (items is! List<Object?>) {
+      throw const FormatException('Expected repair results');
+    }
+    final preview = json['preview'];
+    final rawCounts = json['counts'];
+    final counts = rawCounts == null ? null : _object(rawCounts);
+    final nextBefore = json['next_before'];
+    return RepairPage(
+      items: items
+          .map((item) => RepairRequest.fromJson(_object(item)))
+          .toList(),
+      nextBefore: nextBefore == null ? null : _id(nextBefore),
+      preview: preview == null
+          ? null
+          : _array(preview)
+                .map((item) => RepairRequest.fromJson(_object(item)))
+                .toList(),
+      counts: counts == null
+          ? null
+          : (
+              pending: _count(counts['pending']),
+              active: _count(counts['active']),
+              history: _count(counts['history']),
+            ),
+      hasPagination: json.containsKey('next_before'),
+    );
+  }
+
+  final List<RepairRequest> items;
+  final int? nextBefore;
+  final List<RepairRequest>? preview;
+  final ({int pending, int active, int history})? counts;
+  final bool hasPagination;
+}
+
 class RepairHistoryEntry {
   const RepairHistoryEntry({
     required this.statusKey,
@@ -150,6 +198,11 @@ List<Object?> _array(Object? value) {
 int _id(Object? value) {
   if (value is int && value > 0) return value;
   throw const FormatException('Invalid record ID');
+}
+
+int _count(Object? value) {
+  if (value is int && value >= 0) return value;
+  throw const FormatException('Invalid repair count');
 }
 
 String _requiredText(Object? value) {

@@ -186,5 +186,6 @@ class _RegistrationApi extends BenerinApi {
   }
 
   @override
-  Future<List<RepairRequest>> repairSummaries() async => [];
+  Future<RepairPage> repairPage(RepairScope scope, {int? before}) async =>
+      const RepairPage(items: []);
 }
