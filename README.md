@@ -160,6 +160,7 @@ flutter build apk --debug
 
 - **Desain mobile (Figma)** · [Figma UI/UX dan Prototype](https://www.figma.com/design/4P7jbg519odA22GUBpIscp/bener.in-mobile?node-id=7-2&t=xzTbXTIaE42j7Nyt-1).
 - **Figma Prototype (Mobile)**. [Prototype](https://www.figma.com/proto/4P7jbg519odA22GUBpIscp/bener.in-mobile?node-id=126-396&p=f&t=lEsQcEv6vsJhDBAg-1&scaling=min-zoom&content-scaling=fixed&page-id=123%3A3502&starting-point-node-id=126%3A396&show-proto-sidebar=1)
+- **Video**. [Promotional Video Bener.in](https://drive.google.com/file/d/1zKXzVxo38MoPn2iowLLwpUHmB6l73qLr/view?usp=sharing)
 - **APK** · Tautan menyusul setelah rilis.
 
 ## Anggota Kelompok
