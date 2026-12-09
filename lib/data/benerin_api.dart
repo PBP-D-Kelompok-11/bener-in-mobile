@@ -336,6 +336,44 @@ class BenerinApi {
     return _request('mitra/$mitraId/reviews/', reviewErrors: true);
   }
 
+  Future<List<ApiJson>> savedPlaces() async {
+    return _results(await _request('saved-places/'));
+  }
+
+  Future<ApiJson> savePlace(
+    int mitraId, {
+    String note = '',
+    String status = 'want',
+  }) {
+    return _request(
+      'saved-places/',
+      method: 'POST',
+      body: {'mitra_id': mitraId, 'note': note, 'status': status},
+      csrfToken: _csrfToken,
+    );
+  }
+
+  Future<ApiJson> updateSavedPlace(
+    int id, {
+    required String note,
+    required String status,
+  }) {
+    return _request(
+      'saved-places/$id/',
+      method: 'PATCH',
+      body: {'note': note, 'status': status},
+      csrfToken: _csrfToken,
+    );
+  }
+
+  Future<void> deleteSavedPlace(int id) async {
+    await _request(
+      'saved-places/$id/',
+      method: 'DELETE',
+      csrfToken: _csrfToken,
+    );
+  }
+
   void close() => _client.close(force: true);
 
   void _beginSessionChange() {
