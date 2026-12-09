@@ -11,6 +11,8 @@ import '../widgets/repair_category_icon.dart';
 import '../widgets/repair_editorial.dart';
 import '../widgets/repair_status_badge.dart';
 import 'repair_form_page.dart';
+import '../models/review.dart';
+import 'review/review_form_page.dart';
 
 class RepairDetailPage extends StatefulWidget {
   const RepairDetailPage({
@@ -78,6 +80,89 @@ class _RepairDetailPageState extends State<RepairDetailPage> {
       ),
     );
   }
+
+  Future<void> _openReview(RepairRequest repair) async {
+  if (_actionOpen ||
+      widget.isMitra ||
+      repair.status != RepairStatus.completed) {
+    return;
+  }
+
+  setState(() {
+    _actionOpen = true;
+  });
+
+  try {
+    final reviews = await widget.api.reviews();
+
+    Review? existingReview;
+
+    for (final json in reviews) {
+      final review = Review.fromJson(json);
+
+      if (review.repairRequest == repair.id) {
+        existingReview = review;
+        break;
+      }
+    }
+
+    if (!mounted) return;
+
+    if (existingReview == null) {
+      final pending = await widget.api.pendingReviews();
+
+      final canReview = pending.any(
+        (json) => json['id'] == repair.id,
+      );
+
+      if (!mounted) return;
+
+      if (!canReview) {
+        throw const ApiException(
+          'Reparasi ini belum dapat diulas.',
+        );
+      }
+    }
+
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ReviewFormPage(
+          api: widget.api,
+          repairId: repair.id,
+          itemName: repair.itemName,
+          mitraName: repair.partnerName,
+          completedAt: repair.updatedAt?.toIso8601String(),
+          review: existingReview,
+          onSignIn: widget.onSignIn,
+        ),
+      ),
+    );
+
+    if (!mounted || saved != true) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          existingReview == null
+              ? 'Ulasan berhasil dikirim.'
+              : 'Ulasan berhasil diperbarui.',
+        ),
+      ),
+    );
+  } on ApiException catch (error) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(error.message)),
+    );
+  } finally {
+    if (mounted) {
+      setState(() {
+        _actionOpen = false;
+      });
+    }
+  }
+}
 
   Future<void> _edit(RepairDetail detail) async {
     if (_actionOpen) return;
@@ -279,6 +364,38 @@ class _RepairDetailPageState extends State<RepairDetailPage> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           spacing: AppSpacing.section,
                           children: [
+                            if (!widget.isMitra &&
+                              repair.status == RepairStatus.completed)
+                            Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(AppSpacing.lg),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      'Bagaimana hasil reparasinya?',
+                                      style: Theme.of(context).textTheme.titleMedium,
+                                    ),
+                                    const SizedBox(height: AppSpacing.sm),
+                                    const Text(
+                                      'Bagikan pengalamanmu untuk membantu pengguna lainnya.',
+                                    ),
+                                    const SizedBox(height: AppSpacing.md),
+                                    FilledButton.icon(
+                                      onPressed: _actionOpen
+                                          ? null
+                                          : () => _openReview(repair),
+                                      icon: const Icon(Icons.rate_review_outlined),
+                                      label: Text(
+                                        _actionOpen
+                                            ? 'Memuat ulasan...'
+                                            : 'Tulis / Edit Ulasan',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                             ListTile(
                               contentPadding: EdgeInsets.zero,
                               leading: Icon(

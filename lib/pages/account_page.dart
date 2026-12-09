@@ -9,6 +9,7 @@ import '../widgets/module_state.dart';
 import 'mitra_profile_manage_page.dart';
 import 'registration_page.dart';
 import 'profile_page.dart';
+import 'review/mitra_reviews_page.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({
@@ -109,6 +110,43 @@ class _AccountPageState extends State<AccountPage> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  Future<void> _openMyReviews() async {
+  if (widget.account?.role != 'mitra') return;
+
+  setState(() {
+    _busy = true;
+    _error = null;
+  });
+
+  try {
+    final profile = await widget.api.myMitraProfile();
+    final mitraId = profile['id'];
+
+    if (!mounted) return;
+
+    if (mitraId is! int || mitraId <= 0) {
+      throw const ApiException('ID Mitra tidak ditemukan.');
+    }
+
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => MitraReviewsPage(
+          api: widget.api,
+          mitraId: mitraId,
+        ),
+      ),
+    );
+  } on ApiException catch (error) {
+    if (mounted) {
+      setState(() => _error = error.message);
+    }
+  } finally {
+    if (mounted) {
+      setState(() => _busy = false);
+    }
+  }
+}
 
   Future<void> _register() async {
     final account = await Navigator.of(context).push<ApiAccount>(
@@ -254,6 +292,13 @@ class _AccountPageState extends State<AccountPage> {
                     ),
               icon: const Icon(Icons.storefront_outlined),
               label: const Text('Kelola Profil Usaha'),
+            ),
+            const SizedBox(height: AppSpacing.md),
+
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _openMyReviews,
+              icon: const Icon(Icons.rate_review_outlined),
+              label: const Text('Ulasan Masuk'),
             ),
             const SizedBox(height: AppSpacing.md),
           ],
